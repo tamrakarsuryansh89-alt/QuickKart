@@ -34,6 +34,7 @@ public class OrderService {
 
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS =
             Map.of(
+                "PENDING_PAYMENT", Set.of("CANCELLED"),
                 "PLACED", Set.of("CONFIRMED", "CANCELLED"),
                 "CONFIRMED", Set.of("PROCESSING", "CANCELLED"),
                 "PROCESSING", Set.of("OUT_FOR_DELIVERY", "CANCELLED"),
@@ -55,15 +56,44 @@ public class OrderService {
     }
 
     private User getAuthenticatedUser(String email) {
-
         return userRepository.findByEmail(email.toLowerCase())
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
     }
 
-    // Create new order and reserve inventory
+    // COD order creation - existing behavior preserved.
     public synchronized Order createOrder(
             OrderRequest request, String email) {
+
+        return createOrderInternal(
+                request,
+                email,
+                "PLACED",
+                "COD",
+                "PENDING"
+        );
+    }
+
+    // Razorpay order creation - payment is not completed yet.
+    public synchronized Order createPendingPaymentOrder(
+            OrderRequest request, String email) {
+
+        return createOrderInternal(
+                request,
+                email,
+                "PENDING_PAYMENT",
+                "RAZORPAY",
+                "PENDING"
+        );
+    }
+
+    // Common order creation and stock reservation logic.
+    private Order createOrderInternal(
+            OrderRequest request,
+            String email,
+            String orderStatus,
+            String paymentMethod,
+            String paymentStatus) {
 
         if (request == null) {
             throw new IllegalArgumentException(
@@ -103,14 +133,11 @@ public class OrderService {
         }
 
         List<OrderItem> orderItems = new ArrayList<>();
-
-        // Aggregate quantities for stock reservation.
         Map<String, Integer> requestedStock = new HashMap<>();
 
         double total = 0;
         int itemCount = 0;
 
-        // First validate all items and prepare order data.
         for (OrderItemRequest itemRequest : request.getItems()) {
 
             if (itemRequest == null ||
@@ -157,7 +184,6 @@ public class OrderService {
             itemCount += quantity;
         }
 
-        // Reserve stock atomically product-by-product.
         Map<String, Integer> successfullyReserved = new HashMap<>();
 
         try {
@@ -170,7 +196,6 @@ public class OrderService {
 
                 productService.decreaseStock(productId, quantity);
 
-                // Record only after the stock operation succeeds.
                 successfullyReserved.put(productId, quantity);
             }
 
@@ -184,7 +209,9 @@ public class OrderService {
             order.setItems(orderItems);
             order.setTotal(total);
             order.setItemCount(itemCount);
-            order.setStatus("PLACED");
+            order.setStatus(orderStatus);
+            order.setPaymentMethod(paymentMethod);
+            order.setPaymentStatus(paymentStatus);
             order.setCreatedAt(Instant.now());
             order.setStockReserved(true);
 
@@ -192,8 +219,6 @@ public class OrderService {
 
         } catch (RuntimeException exception) {
 
-            // If reservation or order saving fails,
-            // restore every stock quantity reserved so far.
             rollbackReservedStock(
                     successfullyReserved,
                     exception
@@ -203,13 +228,133 @@ public class OrderService {
         }
     }
 
-    // Roll back reservations if order creation fails
+    // Save the Razorpay order ID against the local order.
+    public synchronized Order setRazorpayOrderId(
+            String localOrderId,
+            String email,
+            String razorpayOrderId) {
+
+        if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Razorpay order ID is required");
+        }
+
+        User user = getAuthenticatedUser(email);
+
+        Order order = orderRepository
+                .findByIdAndUserId(localOrderId, user.getId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Order not found"));
+
+        if (!"PENDING_PAYMENT".equals(order.getStatus()) ||
+                !"PENDING".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "Order is not awaiting payment");
+        }
+
+        if (order.getRazorpayOrderId() != null &&
+                !order.getRazorpayOrderId().equals(razorpayOrderId)) {
+            throw new IllegalArgumentException(
+                    "A Razorpay order is already associated with this order");
+        }
+
+        order.setRazorpayOrderId(razorpayOrderId);
+
+        return orderRepository.save(order);
+    }
+
+    // Mark payment successful only after server-side signature verification.
+    public synchronized Order markPaymentSuccessful(
+            String localOrderId,
+            String email,
+            String razorpayOrderId,
+            String razorpayPaymentId) {
+
+        User user = getAuthenticatedUser(email);
+
+        Order order = orderRepository
+                .findByIdAndUserId(localOrderId, user.getId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Order not found"));
+
+        // Idempotency: do not process the same successful payment twice.
+        if ("PAID".equals(order.getPaymentStatus())) {
+
+            if (razorpayPaymentId != null &&
+                    razorpayPaymentId.equals(order.getRazorpayPaymentId())) {
+                return order;
+            }
+
+            throw new IllegalArgumentException(
+                    "Order has already been paid");
+        }
+
+        if (!"PENDING_PAYMENT".equals(order.getStatus()) ||
+                !"PENDING".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "Order is not awaiting payment");
+        }
+
+        if (order.getRazorpayOrderId() == null ||
+                !order.getRazorpayOrderId().equals(razorpayOrderId)) {
+            throw new IllegalArgumentException(
+                    "Razorpay order ID does not match");
+        }
+
+        if (razorpayPaymentId == null ||
+                razorpayPaymentId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Razorpay payment ID is required");
+        }
+
+        order.setRazorpayPaymentId(razorpayPaymentId);
+        order.setPaymentStatus("PAID");
+        order.setPaymentVerifiedAt(Instant.now());
+        order.setStatus("PLACED");
+
+        return orderRepository.save(order);
+    }
+
+    // Cancel a pending payment order and restore its reserved stock.
+    public synchronized Order cancelPendingPaymentOrder(
+            String localOrderId,
+            String email) {
+
+        User user = getAuthenticatedUser(email);
+
+        Order order = orderRepository
+                .findByIdAndUserId(localOrderId, user.getId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Order not found"));
+
+        if ("PAID".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "A paid order cannot be cancelled through payment cancellation");
+        }
+
+        if ("CANCELLED".equals(order.getStatus())) {
+            return order;
+        }
+
+        if (!"PENDING_PAYMENT".equals(order.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Order is not awaiting payment");
+        }
+
+        restoreOrderStock(order);
+
+        order.setStatus("CANCELLED");
+        order.setPaymentStatus("CANCELLED");
+
+        return orderRepository.save(order);
+    }
+
+    // Roll back reservations if order creation fails.
     private void rollbackReservedStock(
             Map<String, Integer> reserved,
             RuntimeException originalException) {
 
-        for (Map.Entry<String, Integer> entry
-                : reserved.entrySet()) {
+        for (Map.Entry<String, Integer> entry : reserved.entrySet()) {
 
             try {
                 productService.restoreStock(
@@ -218,9 +363,7 @@ public class OrderService {
                 );
             } catch (RuntimeException rollbackException) {
 
-                originalException.addSuppressed(
-                        rollbackException
-                );
+                originalException.addSuppressed(rollbackException);
 
                 System.err.println(
                         "WARNING: Stock rollback failed for product "
@@ -230,7 +373,7 @@ public class OrderService {
         }
     }
 
-    // Restore stock for a reserved order
+    // Restore stock for a reserved order.
     private void restoreOrderStock(Order order) {
 
         if (!order.isStockReserved()) {
@@ -266,11 +409,10 @@ public class OrderService {
             );
         }
 
-        // Prevent restoration from being triggered again.
         order.setStockReserved(false);
     }
 
-    // Customer: Get own orders
+    // Customer: Get own orders.
     public List<Order> getAllOrders(String email) {
 
         User user = getAuthenticatedUser(email);
@@ -278,32 +420,34 @@ public class OrderService {
         return orderRepository.findByUserId(user.getId());
     }
 
-    // Customer: Get specific own order
+    // Customer: Get specific own order.
     public Order getOrderById(String id, String email) {
 
         User user = getAuthenticatedUser(email);
 
         return orderRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Order not found"));
+                        new IllegalArgumentException("Order not found"));
     }
 
-    // Customer: Cancel only PLACED orders
-    public synchronized Order cancelOrder(
-            String id, String email) {
+    // Customer: Cancel only PLACED orders.
+    public synchronized Order cancelOrder(String id, String email) {
 
         User user = getAuthenticatedUser(email);
 
         Order order = orderRepository
                 .findByIdAndUserId(id, user.getId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Order not found"));
+                        new IllegalArgumentException("Order not found"));
 
         if (!"PLACED".equals(order.getStatus())) {
             throw new IllegalArgumentException(
                     "Only PLACED orders can be cancelled by customers");
+        }
+
+        if ("PAID".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "Paid orders cannot be cancelled through this endpoint");
         }
 
         restoreOrderStock(order);
@@ -313,13 +457,12 @@ public class OrderService {
         return orderRepository.save(order);
     }
 
-    // Admin: Get all orders
+    // Admin: Get all orders.
     public List<Order> getAllOrdersForAdmin() {
-
         return orderRepository.findAll();
     }
 
-    // Admin: Get orders by status
+    // Admin: Get orders by status.
     public List<Order> getOrdersByStatusForAdmin(String status) {
 
         if (status == null || status.isBlank()) {
@@ -337,7 +480,7 @@ public class OrderService {
         return orderRepository.findByStatus(normalizedStatus);
     }
 
-    // Admin: Search orders with pagination and newest-first sorting
+    // Admin: Search orders with pagination and newest-first sorting.
     public Page<Order> searchOrdersForAdmin(
             String customer,
             int page,
@@ -369,16 +512,15 @@ public class OrderService {
         );
     }
 
-    // Admin: Get a specific order
+    // Admin: Get a specific order.
     public Order getOrderByIdForAdmin(String id) {
 
         return orderRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Order not found"));
+                        new IllegalArgumentException("Order not found"));
     }
 
-    // Admin: Update order status
+    // Admin: Update order status.
     public synchronized Order updateOrderStatus(
             String id, String newStatus) {
 
@@ -396,8 +538,7 @@ public class OrderService {
 
         Order order = orderRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Order not found"));
+                        new IllegalArgumentException("Order not found"));
 
         String currentStatus = order.getStatus();
 
@@ -417,9 +558,14 @@ public class OrderService {
                     + normalizedStatus);
         }
 
-        // Admin cancellation also restores inventory.
         if ("CANCELLED".equals(normalizedStatus)) {
+            if ("PAID".equals(order.getPaymentStatus())) {
+                throw new IllegalArgumentException(
+                        "Paid orders require a refund process before cancellation");
+            }
+
             restoreOrderStock(order);
+            order.setPaymentStatus("CANCELLED");
         }
 
         order.setStatus(normalizedStatus);

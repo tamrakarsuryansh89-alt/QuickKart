@@ -30,6 +30,13 @@ public class Order {
     // Older MongoDB orders default to false.
     private boolean stockReserved = false;
 
+    // Payment details
+    private String paymentMethod;
+    private String paymentStatus;
+    private String razorpayOrderId;
+    private String razorpayPaymentId;
+    private Instant paymentVerifiedAt;
+
     public Order() {
     }
 
@@ -127,5 +134,45 @@ public class Order {
 
     public void setStockReserved(boolean stockReserved) {
         this.stockReserved = stockReserved;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public String getRazorpayOrderId() {
+        return razorpayOrderId;
+    }
+
+    public void setRazorpayOrderId(String razorpayOrderId) {
+        this.razorpayOrderId = razorpayOrderId;
+    }
+
+    public String getRazorpayPaymentId() {
+        return razorpayPaymentId;
+    }
+
+    public void setRazorpayPaymentId(String razorpayPaymentId) {
+        this.razorpayPaymentId = razorpayPaymentId;
+    }
+
+    public Instant getPaymentVerifiedAt() {
+        return paymentVerifiedAt;
+    }
+
+    public void setPaymentVerifiedAt(Instant paymentVerifiedAt) {
+        this.paymentVerifiedAt = paymentVerifiedAt;
     }
 }

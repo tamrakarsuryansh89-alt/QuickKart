@@ -1,3 +1,4 @@
+
 import { Link, useLocation } from "react-router-dom";
 
 export default function OrderSuccess() {
@@ -8,19 +9,43 @@ export default function OrderSuccess() {
     return (
       <main className="container empty-page">
         <h2>No recent order</h2>
-        <Link to="/" className="btn-primary">Go shopping</Link>
+        <Link to="/" className="btn-primary">
+          Go shopping
+        </Link>
       </main>
     );
   }
 
+  const isOnlinePayment = order.paymentMethod === "RAZORPAY";
+
   return (
     <main className="container empty-page">
       <h2>Order placed, {order.customer}</h2>
-      <p>
-        {order.itemCount} item(s) are on the way. Keep ₹{order.total} ready.
+
+      {isOnlinePayment ? (
+        <p>
+          Payment successful! Your order is confirmed.
+        </p>
+      ) : (
+        <p>
+          {order.itemCount} item(s) are on the way.
+          Keep ₹{order.total} ready.
+        </p>
+      )}
+
+      <p className="order-id">
+        Order ID: {order.id}
       </p>
-      <p className="order-id">Order ID: {order.id}</p>
-      <Link to="/" className="btn-primary">Keep shopping</Link>
+
+      {isOnlinePayment && (
+        <p className="payment-status">
+          Payment Status: PAID
+        </p>
+      )}
+
+      <Link to="/" className="btn-primary">
+        Keep shopping
+      </Link>
     </main>
   );
 }
