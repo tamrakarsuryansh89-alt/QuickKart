@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage';
 import OrdersPage from './pages/OrdersPage';
 import ProductsPage from './pages/ProductsPage';
 import InventoryPage from './pages/InventoryPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
               <Route path="orders" element={<OrdersPage />} />
               <Route path="products" element={<ProductsPage />} />
               <Route path="inventory" element={<InventoryPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/login" replace />} />

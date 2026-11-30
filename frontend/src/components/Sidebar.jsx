@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   Package,
   Boxes,
+  ChartNoAxesCombined,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -44,6 +45,12 @@ const NAV_ITEMS = [
     to: '/inventory',
     icon: Boxes,
     description: 'Stock & low-stock alerts'
+  },
+  {
+    label: 'Analytics',
+    to: '/analytics',
+    icon: ChartNoAxesCombined,
+    description: 'Order & stock insights'
   }
 ];
 
