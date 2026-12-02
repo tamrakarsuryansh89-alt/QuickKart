@@ -1,0 +1,1 @@
+export const COUPONS = { QUICK10: 10, WINTER15: 15, KIT12: 12 };
