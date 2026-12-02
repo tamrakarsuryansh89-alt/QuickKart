@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 460" role="img" aria-label="Notebook, pencil and question bubbles">
+  <defs>
+    <linearGradient id="nb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fd8"/><stop offset="1" stop-color="#ff5fb8"/></linearGradient>
+    <linearGradient id="pc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd34d"/><stop offset="1" stop-color="#ffb800"/></linearGradient>
+  </defs>
+  <path d="M70 250c-30-80 30-170 130-190 80-16 120 30 190 20 80-10 130 50 110 130-18 70-80 90-130 130-60 48-130 60-200 20-50-30-80-60-100-110z" fill="#b9e9f8"/>
+  <circle cx="90" cy="120" r="10" fill="#fff" opacity=".7"/><circle cx="440" cy="330" r="14" fill="#fff" opacity=".6"/>
+    <g transform="rotate(-8 240 250)">
+    <rect x="130" y="120" width="210" height="260" rx="18" fill="url(#nb)"/>
+    <rect x="130" y="120" width="30" height="260" rx="14" fill="#e5509e"/>
+    <g fill="#fff"><circle cx="145" cy="160" r="6"/><circle cx="145" cy="200" r="6"/><circle cx="145" cy="240" r="6"/><circle cx="145" cy="280" r="6"/><circle cx="145" cy="320" r="6"/></g>
+    <rect x="190" y="150" width="120" height="14" rx="7" fill="#fff" opacity=".85"/>
+    <rect x="190" y="182" width="90" height="10" rx="5" fill="#fff" opacity=".6"/>
+    <path d="M250 270c-26-18-40-32-40-48 0-14 10-22 22-22 8 0 14 4 18 10 4-6 10-10 18-10 12 0 22 8 22 22 0 16-14 30-40 48z" fill="#fff"/>
+  </g>
+    <g transform="rotate(38 380 300)">
+    <rect x="300" y="285" width="190" height="30" rx="4" fill="url(#pc)"/>
+    <rect x="300" y="285" width="34" height="30" rx="4" fill="#ff7f7f"/>
+    <rect x="334" y="285" width="10" height="30" fill="#c9d6e2"/>
+    <path d="M490 285l44 15-44 15z" fill="#f4d8b0"/><path d="M522 296l12 4-12 4z" fill="#333"/>
+  </g>
+    <g>
+    <circle cx="405" cy="120" r="42" fill="#fff"/><path d="M380 150l-12 26 34-14z" fill="#fff"/>
+    <text x="405" y="138" text-anchor="middle" font-family="Mali, Kalam, sans-serif" font-weight="700" font-size="52" fill="#c10fb4">?</text>
+    <circle cx="95" cy="330" r="30" fill="#fff"/><path d="M110 352l16 22-30-10z" fill="#fff"/>
+    <text x="95" y="345" text-anchor="middle" font-family="Mali, Kalam, sans-serif" font-weight="700" font-size="36" fill="#0b9fcf">?</text>
+  </g>
+    <g fill="#ffd34d"><path d="M70 70l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M470 220l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M300 60l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
+    <path d="M330 390c0-14 20-14 20 0v40c0 18-32 18-32 0v-48c0-26 44-26 44 0v38" fill="none" stroke="#c10fb4" stroke-width="5" stroke-linecap="round"/>
+</svg>
