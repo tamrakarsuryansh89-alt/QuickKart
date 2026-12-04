@@ -78,6 +78,17 @@ public class AdminOrderController {
         return ResponseEntity.ok(updatedOrder);
     }
 
+    // Admin: Confirm COD cash collection
+    @PutMapping("/{id}/payment/confirm")
+    public ResponseEntity<Order> confirmCodPayment(
+            @PathVariable String id) {
+
+        Order updatedOrder =
+                orderService.markCodPaymentReceived(id);
+
+        return ResponseEntity.ok(updatedOrder);
+    }
+
     // Handle invalid requests
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handleBadRequest(

@@ -457,6 +457,41 @@ public class OrderService {
         return orderRepository.save(order);
     }
 
+
+    // Admin: Confirm cash collection for a delivered COD order.
+    public synchronized Order markCodPaymentReceived(String id) {
+
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Order not found"));
+
+        if (!"COD".equals(order.getPaymentMethod())) {
+            throw new IllegalArgumentException(
+                    "Payment confirmation is only available for COD orders");
+        }
+
+        if (!"DELIVERED".equals(order.getStatus())) {
+            throw new IllegalArgumentException(
+                    "COD payment can only be confirmed after delivery");
+        }
+
+        if ("PAID".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "COD payment has already been confirmed");
+        }
+
+        if (!"PENDING".equals(order.getPaymentStatus())) {
+            throw new IllegalArgumentException(
+                    "Only pending COD payments can be confirmed");
+        }
+
+        order.setPaymentStatus("PAID");
+        order.setPaymentVerifiedAt(Instant.now());
+
+        return orderRepository.save(order);
+    }
+
+
     // Admin: Get all orders.
     public List<Order> getAllOrdersForAdmin() {
         return orderRepository.findAll();

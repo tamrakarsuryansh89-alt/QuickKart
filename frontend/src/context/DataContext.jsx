@@ -1,3 +1,4 @@
+
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
@@ -40,9 +41,13 @@ export function DataProvider({ children }) {
   const [loadError, setLoadError] = useState(null);
   const [lastSynced, setLastSynced] = useState(null);
   const [toasts, setToasts] = useState([]);
+
   const [checklist, setChecklist] = useState(() => {
     try {
-      return { ...DEFAULT_CHECKLIST, ...JSON.parse(localStorage.getItem(CHECKLIST_KEY)) };
+      return {
+        ...DEFAULT_CHECKLIST,
+        ...JSON.parse(localStorage.getItem(CHECKLIST_KEY)),
+      };
     } catch {
       return DEFAULT_CHECKLIST;
     }
@@ -59,6 +64,7 @@ export function DataProvider({ children }) {
   const addToast = useCallback(
     (message, type = 'success', duration = 3500) => {
       const id = Date.now() + Math.random().toString(36).substring(2, 5);
+
       setToasts((prev) => [...prev, { id, message, type }]);
       setTimeout(() => removeToast(id), duration);
     },
@@ -66,17 +72,25 @@ export function DataProvider({ children }) {
   );
 
   const markChecklistItem = useCallback((key, value = true) => {
-    setChecklist((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
+    setChecklist((prev) =>
+      prev[key] === value ? prev : { ...prev, [key]: value }
+    );
   }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+
     try {
-      const [productList, orderList] = await Promise.all([api.listProducts(), api.listOrders()]);
+      const [productList, orderList] = await Promise.all([
+        api.listProducts(),
+        api.listOrders(),
+      ]);
+
       setProducts(Array.isArray(productList) ? productList : []);
       setOrders(Array.isArray(orderList) ? orderList : []);
       setLastSynced(new Date());
+
       return true;
     } catch (error) {
       setLoadError(error.message);
@@ -100,9 +114,11 @@ export function DataProvider({ children }) {
   const addProduct = async (product) => {
     try {
       const created = await api.createProduct(toProductPayload(product));
+
       setProducts((prev) => [created, ...prev]);
       addToast(`Added "${created.name}" to the catalogue`, 'success');
       markChecklistItem('addEditDeleteProducts', true);
+
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -112,9 +128,14 @@ export function DataProvider({ children }) {
   const updateProduct = async (id, product) => {
     try {
       const updated = await api.updateProduct(id, toProductPayload(product));
-      setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
+
+      setProducts((prev) =>
+        prev.map((p) => (p.id === id ? updated : p))
+      );
+
       addToast(`Saved changes to "${updated.name}"`, 'info');
       markChecklistItem('addEditDeleteProducts', true);
+
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -123,14 +144,18 @@ export function DataProvider({ children }) {
 
   const deleteProduct = async (id) => {
     const product = products.find((p) => p.id === id);
+
     try {
       await api.deleteProduct(id);
+
       setProducts((prev) => prev.filter((p) => p.id !== id));
       addToast(`Deleted "${product?.name || 'product'}"`, 'warning');
       markChecklistItem('addEditDeleteProducts', true);
+
       return { success: true };
     } catch (error) {
       addToast(`Could not delete: ${error.message}`, 'error', 5000);
+
       return { success: false, error: error.message };
     }
   };
@@ -138,12 +163,48 @@ export function DataProvider({ children }) {
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
       const updated = await api.updateOrderStatus(orderId, newStatus);
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
-      addToast(`Order ${shortId(orderId)} is now ${statusLabel(updated.status)}`, 'info');
+
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? updated : o))
+      );
+
+      addToast(
+        `Order ${shortId(orderId)} is now ${statusLabel(updated.status)}`,
+        'info'
+      );
+
       markChecklistItem('updateOrderStatus', true);
+
       return { success: true, order: updated };
     } catch (error) {
       addToast(`Could not update order: ${error.message}`, 'error', 5000);
+
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Admin: confirm cash collection for a delivered COD order
+  const confirmCodPayment = async (orderId) => {
+    try {
+      const updated = await api.confirmCodPayment(orderId);
+
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? updated : o))
+      );
+
+      addToast(
+        `COD payment for order ${shortId(orderId)} marked as paid`,
+        'success'
+      );
+
+      return { success: true, order: updated };
+    } catch (error) {
+      addToast(
+        `Could not confirm COD payment: ${error.message}`,
+        'error',
+        5000
+      );
+
       return { success: false, error: error.message };
     }
   };
@@ -166,6 +227,7 @@ export function DataProvider({ children }) {
         updateProduct,
         deleteProduct,
         updateOrderStatus,
+        confirmCodPayment,
       }}
     >
       {children}
@@ -175,8 +237,10 @@ export function DataProvider({ children }) {
 
 export function useData() {
   const context = useContext(DataContext);
+
   if (!context) {
     throw new Error('useData must be used within a DataProvider');
   }
+
   return context;
 }

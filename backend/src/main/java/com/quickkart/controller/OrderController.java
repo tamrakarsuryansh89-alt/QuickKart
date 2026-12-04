@@ -78,6 +78,19 @@ public class OrderController {
         return ResponseEntity.ok(cancelledOrder);
     }
 
+    // Cancel pending Razorpay payment order
+@PutMapping("/{id}/cancel-payment")
+public ResponseEntity<Order> cancelPendingPayment(
+        @PathVariable String id,
+        Authentication authentication) {
+
+    Order cancelledOrder = orderService.cancelPendingPaymentOrder(
+            id,
+            authentication.getName()
+    );
+
+    return ResponseEntity.ok(cancelledOrder);
+}
     // Handle invalid requests
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handleBadRequest(

@@ -90,11 +90,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
+
                 }
             }
 
+
         } catch (JwtException | IllegalArgumentException |
                  UsernameNotFoundException exception) {
+
+            System.err.println("===== JWT AUTHENTICATION ERROR =====");
+            exception.printStackTrace();
+            System.err.println("====================================");
+
             SecurityContextHolder.clearContext();
         }
 
