@@ -1,4 +1,5 @@
 export const ORDER_STATUSES = [
+  'PENDING_PAYMENT',
   'PLACED',
   'CONFIRMED',
   'PROCESSING',
@@ -8,6 +9,7 @@ export const ORDER_STATUSES = [
 ];
 
 export const STATUS_LABELS = {
+  PENDING_PAYMENT: 'Pending Payment',
   PLACED: 'Placed',
   CONFIRMED: 'Confirmed',
   PROCESSING: 'Processing',
@@ -17,6 +19,7 @@ export const STATUS_LABELS = {
 };
 
 export const NEXT_STATUSES = {
+  PENDING_PAYMENT: ['CANCELLED'],
   PLACED: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['PROCESSING', 'CANCELLED'],
   PROCESSING: ['OUT_FOR_DELIVERY', 'CANCELLED'],
