@@ -36,6 +36,9 @@ public class ProductService {
                     "Stock values cannot be negative");
         }
 
+        product.setStockQuantity(product.getStockQuantity());
+        product.setLowStockThreshold(product.getLowStockThreshold());
+
         return productRepository.save(product);
     }
 
@@ -68,6 +71,8 @@ public class ProductService {
             existingProduct.setCategory(updatedProduct.getCategory());
             existingProduct.setIcon(updatedProduct.getIcon());
             existingProduct.setTime(updatedProduct.getTime());
+            existingProduct.setStockQuantity(existingProduct.getStockQuantity());
+            existingProduct.setLowStockThreshold(existingProduct.getLowStockThreshold());
 
             return productRepository.save(existingProduct);
         });
@@ -143,18 +148,36 @@ public class ProductService {
                     "Quantity must be greater than zero");
         }
 
-        Query query = new Query(
-                Criteria.where("_id").is(productId));
+        // Handle legacy or null-valued stockQuantity documents safely without $inc failing on null.
+        Query nullStockQuery = new Query(
+                Criteria.where("_id").is(productId)
+                        .and("stockQuantity").is(null));
 
-        Update update = new Update()
-                .inc("stockQuantity", quantity);
+        Update initializeStockUpdate = new Update()
+                .set("stockQuantity", quantity);
 
         Product updatedProduct = mongoTemplate.findAndModify(
-                query,
-                update,
+                nullStockQuery,
+                initializeStockUpdate,
                 FindAndModifyOptions.options().returnNew(true),
                 Product.class
         );
+
+        if (updatedProduct == null) {
+            Query incrementQuery = new Query(
+                    Criteria.where("_id").is(productId)
+                            .and("stockQuantity").ne(null));
+
+            Update incrementUpdate = new Update()
+                    .inc("stockQuantity", quantity);
+
+            updatedProduct = mongoTemplate.findAndModify(
+                    incrementQuery,
+                    incrementUpdate,
+                    FindAndModifyOptions.options().returnNew(true),
+                    Product.class
+            );
+        }
 
         if (updatedProduct == null) {
             throw new IllegalArgumentException("Product not found");

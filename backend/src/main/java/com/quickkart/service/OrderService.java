@@ -15,6 +15,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -31,6 +36,13 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final ProductService productService;
+    private final MongoTemplate mongoTemplate;
+
+    private static final Set<String> CUSTOMER_CANCELLABLE_STATUSES =
+            Set.of("PLACED");
+
+    private static final Set<String> ADMIN_CANCELLABLE_STATUSES =
+            Set.of("PLACED", "CONFIRMED", "PROCESSING");
 
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS =
             Map.of(
@@ -46,12 +58,14 @@ public class OrderService {
             OrderRepository orderRepository,
             ProductRepository productRepository,
             UserRepository userRepository,
-            ProductService productService) {
+            ProductService productService,
+            MongoTemplate mongoTemplate) {
 
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.productService = productService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     private User getAuthenticatedUser(String email) {
@@ -187,6 +201,7 @@ public class OrderService {
             order.setStatus("PLACED");
             order.setCreatedAt(Instant.now());
             order.setStockReserved(true);
+            order.setStockRestored(false);
 
             return orderRepository.save(order);
 
@@ -230,12 +245,8 @@ public class OrderService {
         }
     }
 
-    // Restore stock for a reserved order
-    private void restoreOrderStock(Order order) {
-
-        if (!order.isStockReserved()) {
-            return;
-        }
+    // Restore stock items for an order whose cancellation transition succeeded atomically
+    private void restoreOrderItemsStock(Order order) {
 
         Map<String, Integer> quantities = new HashMap<>();
 
@@ -265,9 +276,56 @@ public class OrderService {
                     entry.getValue()
             );
         }
+    }
 
-        // Prevent restoration from being triggered again.
-        order.setStockReserved(false);
+    // Atomically transition an eligible order to CANCELLED before restoring stock
+    private Order cancelOrderAtomically(
+            Order order,
+            String requiredUserId,
+            Set<String> eligibleStatuses) {
+
+        Query query = new Query();
+        query.addCriteria(Criteria.where("_id").is(order.getId()));
+        query.addCriteria(Criteria.where("status").in(eligibleStatuses));
+
+        if (requiredUserId != null) {
+            query.addCriteria(Criteria.where("userId").is(requiredUserId));
+        }
+
+        Update update = new Update().set("status", "CANCELLED");
+
+        boolean shouldRestoreStock = false;
+
+        if (order.isStockReserved() && !order.isStockRestored()) {
+            query.addCriteria(Criteria.where("stockReserved").is(true));
+            query.addCriteria(Criteria.where("stockRestored").ne(true));
+            update.set("stockReserved", false);
+            update.set("stockRestored", true);
+            shouldRestoreStock = true;
+        } else if (order.isStockReserved()) {
+            query.addCriteria(Criteria.where("stockReserved").is(true));
+            query.addCriteria(Criteria.where("stockRestored").is(true));
+            update.set("stockReserved", false);
+        } else {
+            query.addCriteria(Criteria.where("stockReserved").ne(true));
+        }
+
+        Order cancelledOrder = mongoTemplate.findAndModify(
+                query,
+                update,
+                FindAndModifyOptions.options().returnNew(true),
+                Order.class
+        );
+
+        if (cancelledOrder == null) {
+            return null;
+        }
+
+        if (shouldRestoreStock) {
+            restoreOrderItemsStock(cancelledOrder);
+        }
+
+        return cancelledOrder;
     }
 
     // Customer: Get own orders
@@ -306,11 +364,18 @@ public class OrderService {
                     "Only PLACED orders can be cancelled by customers");
         }
 
-        restoreOrderStock(order);
+        Order cancelledOrder = cancelOrderAtomically(
+                order,
+                user.getId(),
+                CUSTOMER_CANCELLABLE_STATUSES
+        );
 
-        order.setStatus("CANCELLED");
+        if (cancelledOrder == null) {
+            throw new IllegalArgumentException(
+                    "Only PLACED orders can be cancelled by customers");
+        }
 
-        return orderRepository.save(order);
+        return cancelledOrder;
     }
 
     // Admin: Get all orders
@@ -417,9 +482,26 @@ public class OrderService {
                     + normalizedStatus);
         }
 
-        // Admin cancellation also restores inventory.
+        // Admin cancellation restores inventory atomically and idempotently.
         if ("CANCELLED".equals(normalizedStatus)) {
-            restoreOrderStock(order);
+            Order cancelledOrder = cancelOrderAtomically(
+                    order,
+                    null,
+                    ADMIN_CANCELLABLE_STATUSES
+            );
+
+            if (cancelledOrder == null) {
+                String latestStatus = orderRepository.findById(id)
+                        .map(Order::getStatus)
+                        .orElse(currentStatus);
+
+                throw new IllegalArgumentException(
+                        "Cannot change order status from "
+                        + latestStatus + " to "
+                        + normalizedStatus);
+            }
+
+            return cancelledOrder;
         }
 
         order.setStatus(normalizedStatus);

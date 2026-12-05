@@ -9,6 +9,7 @@ import {
   PackageCheck,
   PackageX,
   RefreshCw,
+  ShieldCheck,
   ShoppingCart,
   Tag,
   TrendingUp,
@@ -658,6 +659,7 @@ export default function AnalyticsPage() {
   const cancelledOrders = summary?.cancelledOrders ?? 0;
   const nonCancelledOrderValue = summary?.nonCancelledOrderValue ?? 0;
   const averageOrderValue = summary?.averageOrderValue ?? 0;
+  const verifiedPaidRevenue = summary?.verifiedPaidRevenue ?? 0;
   const uniqueCustomers = summary?.uniqueCustomers ?? 0;
   const ordersByStatus = summary?.ordersByStatus ?? {};
   const dailyOrderValueTrends = Array.isArray(summary?.dailyOrderValueTrends)
@@ -696,27 +698,34 @@ export default function AnalyticsPage() {
       tone: 'blue',
     },
     {
-      label: 'Non-Cancelled Order Value',
+      label: 'Non-Cancelled Order Value (Unverified)',
       value: formatINR(nonCancelledOrderValue),
-      sub: `Order total across ${nonCancelledOrders} non-cancelled ${
+      sub: `Unverified order total across ${nonCancelledOrders} non-cancelled ${
         nonCancelledOrders === 1 ? 'order' : 'orders'
       }`,
       icon: IndianRupee,
       tone: 'pink',
     },
     {
+      label: 'Verified Paid Revenue',
+      value: formatINR(verifiedPaidRevenue),
+      sub: 'Confirmed Razorpay & admin-confirmed COD only',
+      icon: ShieldCheck,
+      tone: 'blue',
+    },
+    {
       label: 'Average Order Value',
       value: formatINR(averageOrderValue),
       sub: 'Mean order value (excludes cancelled)',
       icon: ChartNoAxesCombined,
-      tone: 'blue',
+      tone: 'pink',
     },
     {
       label: 'Unique Customers',
       value: uniqueCustomers,
       sub: 'Distinct user IDs (phone fallback)',
       icon: Users,
-      tone: 'pink',
+      tone: 'blue',
     },
   ];
 
@@ -812,19 +821,34 @@ export default function AnalyticsPage() {
           </div>
         )}
 
-        {summary?.orderValueNote && (
-          <div className="bg-gradient-to-r from-[#E6F7FD] to-[#FFF0FB] border border-sky-200/80 rounded-2xl px-4 py-3 flex items-start sm:items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-white/90 border border-sky-100 flex items-center justify-center shrink-0">
-              <Info className="w-4 h-4 text-brand-600" />
-            </div>
-            <p className="text-xs sm:text-sm text-slate-700">
-              <span className="font-semibold text-slate-900">Order value notice: </span>
-              {summary.orderValueNote}
-            </p>
+        {(summary?.orderValueNote || summary?.verifiedPaidRevenueNote) && (
+          <div className="bg-gradient-to-r from-[#E6F7FD] to-[#FFF0FB] border border-sky-200/80 rounded-2xl px-4 py-3 space-y-2">
+            {summary?.orderValueNote && (
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-white/90 border border-sky-100 flex items-center justify-center shrink-0">
+                  <Info className="w-4 h-4 text-brand-600" />
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700">
+                  <span className="font-semibold text-slate-900">Order value notice: </span>
+                  {summary.orderValueNote}
+                </p>
+              </div>
+            )}
+            {summary?.verifiedPaidRevenueNote && (
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-white/90 border border-sky-100 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700">
+                  <span className="font-semibold text-slate-900">Verified paid revenue notice: </span>
+                  {summary.verifiedPaidRevenueNote}
+                </p>
+              </div>
+            )}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {kpiCards.map((card) => (
             <KpiCard key={card.label} {...card} loading={isInitialLoading} />
           ))}

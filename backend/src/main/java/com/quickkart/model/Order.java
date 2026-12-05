@@ -30,6 +30,10 @@ public class Order {
     // Older MongoDB orders default to false.
     private boolean stockReserved = false;
 
+    // True only after reserved stock has been restored on cancellation.
+    // Older MongoDB orders default to false.
+    private boolean stockRestored = false;
+
     public Order() {
     }
 
@@ -127,5 +131,13 @@ public class Order {
 
     public void setStockReserved(boolean stockReserved) {
         this.stockReserved = stockReserved;
+    }
+
+    public boolean isStockRestored() {
+        return stockRestored;
+    }
+
+    public void setStockRestored(boolean stockRestored) {
+        this.stockRestored = stockRestored;
     }
 }

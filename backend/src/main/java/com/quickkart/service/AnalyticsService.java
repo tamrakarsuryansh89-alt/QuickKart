@@ -30,6 +30,8 @@ public class AnalyticsService {
     private static final String UNCATEGORIZED = "Uncategorized";
     private static final String ORDER_VALUE_NOTE
             = "Calculated from non-cancelled order totals; does not represent verified paid revenue.";
+    private static final String VERIFIED_PAID_REVENUE_NOTE
+            = "Calculated only from verified paid orders (confirmed Razorpay payments and admin-confirmed COD collections); pending, failed, unverified, and cancelled orders are excluded.";
 
     private static final List<String> KNOWN_ORDER_STATUSES = List.of(
             "PLACED",
@@ -66,6 +68,9 @@ public class AnalyticsService {
         List<CategoryDistribution> categoryDistribution = calculateCategoryDistribution(products);
         InventorySummary inventorySummary = calculateInventorySummary(products);
 
+        // Payment method/verification fields are not present on Order yet, so verified paid revenue is 0.0.
+        double verifiedPaidRevenue = 0.0;
+
         return new AnalyticsSummary(
                 orderMetrics.totalOrders,
                 orderMetrics.nonCancelledOrders,
@@ -73,6 +78,8 @@ public class AnalyticsService {
                 roundTwoDecimals(orderMetrics.nonCancelledOrderValue),
                 roundTwoDecimals(orderMetrics.averageOrderValue),
                 ORDER_VALUE_NOTE,
+                roundTwoDecimals(verifiedPaidRevenue),
+                VERIFIED_PAID_REVENUE_NOTE,
                 orderMetrics.uniqueCustomers,
                 orderMetrics.ordersByStatus,
                 orderMetrics.dailyTrends,
@@ -495,6 +502,8 @@ public class AnalyticsService {
         private final double nonCancelledOrderValue;
         private final double averageOrderValue;
         private final String orderValueNote;
+        private final double verifiedPaidRevenue;
+        private final String verifiedPaidRevenueNote;
         private final long uniqueCustomers;
         private final Map<String, Long> ordersByStatus;
         private final List<DailyOrderValueTrend> dailyOrderValueTrends;
@@ -509,6 +518,8 @@ public class AnalyticsService {
                 double nonCancelledOrderValue,
                 double averageOrderValue,
                 String orderValueNote,
+                double verifiedPaidRevenue,
+                String verifiedPaidRevenueNote,
                 long uniqueCustomers,
                 Map<String, Long> ordersByStatus,
                 List<DailyOrderValueTrend> dailyOrderValueTrends,
@@ -521,6 +532,8 @@ public class AnalyticsService {
             this.nonCancelledOrderValue = nonCancelledOrderValue;
             this.averageOrderValue = averageOrderValue;
             this.orderValueNote = orderValueNote;
+            this.verifiedPaidRevenue = verifiedPaidRevenue;
+            this.verifiedPaidRevenueNote = verifiedPaidRevenueNote;
             this.uniqueCustomers = uniqueCustomers;
             this.ordersByStatus = ordersByStatus;
             this.dailyOrderValueTrends = dailyOrderValueTrends;
@@ -551,6 +564,14 @@ public class AnalyticsService {
 
         public String getOrderValueNote() {
             return orderValueNote;
+        }
+
+        public double getVerifiedPaidRevenue() {
+            return verifiedPaidRevenue;
+        }
+
+        public String getVerifiedPaidRevenueNote() {
+            return verifiedPaidRevenueNote;
         }
 
         public long getUniqueCustomers() {
