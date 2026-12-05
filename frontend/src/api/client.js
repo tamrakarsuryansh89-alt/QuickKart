@@ -153,4 +153,7 @@ export const api = {
       method: 'PATCH',
       body: inventory,
     }),
+
+  // Analytics APIs
+  getAnalyticsSummary: () => request('/admin/analytics/summary'),
 };

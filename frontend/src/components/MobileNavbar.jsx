@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, ShoppingCart, Package, Menu, X, LogOut, Sparkles } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Package, ChartNoAxesCombined, Menu, X, LogOut, Sparkles } from 'lucide-react';
 import logo from '../assets/logo.png';
 import Avatar from './Avatar';
 
@@ -12,7 +12,8 @@ export default function MobileNavbar() {
   const NAV_LINKS = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/orders', icon: ShoppingCart, label: 'Orders' },
-    { to: '/products', icon: Package, label: 'Products' }
+    { to: '/products', icon: Package, label: 'Products' },
+    { to: '/analytics', icon: ChartNoAxesCombined, label: 'Analytics' }
   ];
 
   return (
@@ -22,8 +23,8 @@ export default function MobileNavbar() {
           <img src={logo} alt="QuickKart" className="h-9 w-auto object-contain" />
         </div>
 
-        <button 
-          onClick={() => setIsOpen(!isOpen)} 
+        <button
+          onClick={() => setIsOpen(!isOpen)}
           className="p-2 rounded-xl text-slate-500 hover:text-brand-700 hover:bg-sky-50 transition"
           aria-label="Toggle Navigation Menu"
         >

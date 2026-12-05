@@ -115,7 +115,7 @@ public class Product {
     }
 
     public void setStockQuantity(Integer stockQuantity) {
-        this.stockQuantity = stockQuantity;
+        this.stockQuantity = stockQuantity == null ? 0 : stockQuantity;
     }
 
     public Integer getLowStockThreshold() {
@@ -123,6 +123,6 @@ public class Product {
     }
 
     public void setLowStockThreshold(Integer lowStockThreshold) {
-        this.lowStockThreshold = lowStockThreshold;
+        this.lowStockThreshold = lowStockThreshold == null ? 5 : lowStockThreshold;
     }
 }

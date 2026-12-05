@@ -26,9 +26,9 @@ public class Order {
     private String status;
     private Instant createdAt;
 
-    // True only when stock was reserved for this order.
-    // Older MongoDB orders default to false.
+    // Stock reservation details
     private boolean stockReserved = false;
+    private boolean stockRestored = false;
 
     // Payment details
     private String paymentMethod;
@@ -134,6 +134,14 @@ public class Order {
 
     public void setStockReserved(boolean stockReserved) {
         this.stockReserved = stockReserved;
+    }
+
+    public boolean isStockRestored() {
+        return stockRestored;
+    }
+
+    public void setStockRestored(boolean stockRestored) {
+        this.stockRestored = stockRestored;
     }
 
     public String getPaymentMethod() {
