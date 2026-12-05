@@ -20,6 +20,7 @@ import { ORDER_STATUSES, statusLabel, isOpenOrder } from '../utils/orderStatus';
 import { productIcon } from '../utils/productMeta';
 
 const STAGE_COLORS = {
+  PENDING_PAYMENT: 'bg-orange-400',
   PLACED: 'bg-amber-400',
   CONFIRMED: 'bg-brand-400',
   PROCESSING: 'bg-indigo-400',

@@ -20,6 +20,7 @@ import { formatINR } from '../utils/format';
 import { ORDER_STATUSES, statusLabel } from '../utils/orderStatus';
 
 const STATUS_BAR_COLORS = {
+  PENDING_PAYMENT: 'bg-orange-400',
   PLACED: 'bg-amber-400',
   CONFIRMED: 'bg-brand-500',
   PROCESSING: 'bg-indigo-500',
@@ -156,7 +157,7 @@ function DailyOrderTrendsChart({ trends, loading }) {
             Daily Order Value Trends
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Non-cancelled order totals grouped by order date (UTC)
+            Active non-cancelled, non-pending-payment order totals by date (UTC)
           </p>
         </div>
 
@@ -398,7 +399,7 @@ function TopProductsCard({ topProducts, loading }) {
           Top 5 Products by Units Ordered
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Ranked from non-cancelled order items
+          Ranked from active non-cancelled, non-pending-payment order items
         </p>
       </div>
 
@@ -662,6 +663,7 @@ export default function AnalyticsPage() {
   const verifiedPaidRevenue = summary?.verifiedPaidRevenue ?? 0;
   const uniqueCustomers = summary?.uniqueCustomers ?? 0;
   const ordersByStatus = summary?.ordersByStatus ?? {};
+  const pendingPaymentOrders = Number(ordersByStatus?.PENDING_PAYMENT) || 0;
   const dailyOrderValueTrends = Array.isArray(summary?.dailyOrderValueTrends)
     ? summary.dailyOrderValueTrends
     : [];
@@ -693,30 +695,33 @@ export default function AnalyticsPage() {
     {
       label: 'Total Orders',
       value: totalOrders,
-      sub: `${nonCancelledOrders} active • ${cancelledOrders} cancelled`,
+      sub:
+        pendingPaymentOrders > 0
+          ? `${nonCancelledOrders} active • ${pendingPaymentOrders} pending payment • ${cancelledOrders} cancelled`
+          : `${nonCancelledOrders} active • ${cancelledOrders} cancelled`,
       icon: ShoppingCart,
       tone: 'blue',
     },
     {
       label: 'Non-Cancelled Order Value (Unverified)',
       value: formatINR(nonCancelledOrderValue),
-      sub: `Unverified order total across ${nonCancelledOrders} non-cancelled ${
+      sub: `Active total across ${nonCancelledOrders} ${
         nonCancelledOrders === 1 ? 'order' : 'orders'
-      }`,
+      } (includes uncollected COD)`,
       icon: IndianRupee,
       tone: 'pink',
     },
     {
       label: 'Verified Paid Revenue',
       value: formatINR(verifiedPaidRevenue),
-      sub: 'Confirmed Razorpay & admin-confirmed COD only',
+      sub: 'Confirmed Razorpay & admin-confirmed COD collections only',
       icon: ShieldCheck,
       tone: 'blue',
     },
     {
       label: 'Average Order Value',
       value: formatINR(averageOrderValue),
-      sub: 'Mean order value (excludes cancelled)',
+      sub: 'Mean active order value (excludes cancelled & pending payment)',
       icon: ChartNoAxesCombined,
       tone: 'pink',
     },

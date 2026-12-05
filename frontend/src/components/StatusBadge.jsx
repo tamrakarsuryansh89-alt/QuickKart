@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Clock,
   ClipboardList,
   BadgeCheck,
   RefreshCw,
@@ -10,6 +11,11 @@ import {
 import { statusLabel } from '../utils/orderStatus';
 
 const STYLES = {
+  PENDING_PAYMENT: {
+    icon: Clock,
+    className: 'bg-orange-50 text-orange-700 border-orange-200',
+    iconClass: 'text-orange-500',
+  },
   PLACED: {
     icon: ClipboardList,
     className: 'bg-amber-50 text-amber-700 border-amber-200',

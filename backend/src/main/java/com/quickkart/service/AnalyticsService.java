@@ -26,14 +26,19 @@ import java.util.TreeMap;
 public class AnalyticsService {
 
     private static final String STATUS_CANCELLED = "CANCELLED";
+    private static final String STATUS_PENDING_PAYMENT = "PENDING_PAYMENT";
     private static final String STATUS_UNKNOWN = "UNKNOWN";
+    private static final String PAYMENT_STATUS_PAID = "PAID";
+    private static final String PAYMENT_METHOD_RAZORPAY = "RAZORPAY";
+    private static final String PAYMENT_METHOD_COD = "COD";
     private static final String UNCATEGORIZED = "Uncategorized";
     private static final String ORDER_VALUE_NOTE
-            = "Calculated from non-cancelled order totals; does not represent verified paid revenue.";
+            = "Calculated from active non-cancelled, non-pending-payment order totals (includes uncollected COD orders); does not represent verified paid revenue.";
     private static final String VERIFIED_PAID_REVENUE_NOTE
             = "Calculated only from verified paid orders (confirmed Razorpay payments and admin-confirmed COD collections); pending, failed, unverified, and cancelled orders are excluded.";
 
     private static final List<String> KNOWN_ORDER_STATUSES = List.of(
+            "PENDING_PAYMENT",
             "PLACED",
             "CONFIRMED",
             "PROCESSING",
@@ -68,9 +73,6 @@ public class AnalyticsService {
         List<CategoryDistribution> categoryDistribution = calculateCategoryDistribution(products);
         InventorySummary inventorySummary = calculateInventorySummary(products);
 
-        // Payment method/verification fields are not present on Order yet, so verified paid revenue is 0.0.
-        double verifiedPaidRevenue = 0.0;
-
         return new AnalyticsSummary(
                 orderMetrics.totalOrders,
                 orderMetrics.nonCancelledOrders,
@@ -78,7 +80,7 @@ public class AnalyticsService {
                 roundTwoDecimals(orderMetrics.nonCancelledOrderValue),
                 roundTwoDecimals(orderMetrics.averageOrderValue),
                 ORDER_VALUE_NOTE,
-                roundTwoDecimals(verifiedPaidRevenue),
+                roundTwoDecimals(orderMetrics.verifiedPaidRevenue),
                 VERIFIED_PAID_REVENUE_NOTE,
                 orderMetrics.uniqueCustomers,
                 orderMetrics.ordersByStatus,
@@ -107,6 +109,7 @@ public class AnalyticsService {
         long nonCancelledOrders = 0;
         long cancelledOrders = 0;
         double nonCancelledOrderValue = 0.0;
+        double verifiedPaidRevenue = 0.0;
 
         Set<String> customerKeys = new HashSet<>();
         Map<String, Long> ordersByStatus = initializeStatusCounts();
@@ -133,9 +136,17 @@ public class AnalyticsService {
                 continue;
             }
 
+            if (STATUS_PENDING_PAYMENT.equals(status)) {
+                continue;
+            }
+
             nonCancelledOrders++;
             double orderTotal = safeAmount(order.getTotal());
             nonCancelledOrderValue += orderTotal;
+
+            if (isVerifiedPaidOrder(order, status)) {
+                verifiedPaidRevenue += orderTotal;
+            }
 
             if (order.getCreatedAt() != null) {
                 LocalDate orderDate = order.getCreatedAt()
@@ -165,11 +176,35 @@ public class AnalyticsService {
                 cancelledOrders,
                 nonCancelledOrderValue,
                 averageOrderValue,
+                verifiedPaidRevenue,
                 customerKeys.size(),
                 ordersByStatus,
                 dailyTrends,
                 topProducts
         );
+    }
+
+    private boolean isVerifiedPaidOrder(Order order, String normalizedStatus) {
+        if (STATUS_CANCELLED.equals(normalizedStatus)
+                || STATUS_PENDING_PAYMENT.equals(normalizedStatus)) {
+            return false;
+        }
+
+        String paymentStatus = trimToNull(order.getPaymentStatus());
+        if (!PAYMENT_STATUS_PAID.equalsIgnoreCase(paymentStatus)) {
+            return false;
+        }
+
+        if (order.getPaymentVerifiedAt() == null) {
+            return false;
+        }
+
+        String paymentMethod = trimToNull(order.getPaymentMethod());
+        if (PAYMENT_METHOD_RAZORPAY.equalsIgnoreCase(paymentMethod)) {
+            return trimToNull(order.getRazorpayPaymentId()) != null;
+        }
+
+        return PAYMENT_METHOD_COD.equalsIgnoreCase(paymentMethod);
     }
 
     private Map<String, Long> initializeStatusCounts() {
@@ -435,6 +470,7 @@ public class AnalyticsService {
         private final long cancelledOrders;
         private final double nonCancelledOrderValue;
         private final double averageOrderValue;
+        private final double verifiedPaidRevenue;
         private final long uniqueCustomers;
         private final Map<String, Long> ordersByStatus;
         private final List<DailyOrderValueTrend> dailyTrends;
@@ -446,6 +482,7 @@ public class AnalyticsService {
                 long cancelledOrders,
                 double nonCancelledOrderValue,
                 double averageOrderValue,
+                double verifiedPaidRevenue,
                 long uniqueCustomers,
                 Map<String, Long> ordersByStatus,
                 List<DailyOrderValueTrend> dailyTrends,
@@ -455,6 +492,7 @@ public class AnalyticsService {
             this.cancelledOrders = cancelledOrders;
             this.nonCancelledOrderValue = nonCancelledOrderValue;
             this.averageOrderValue = averageOrderValue;
+            this.verifiedPaidRevenue = verifiedPaidRevenue;
             this.uniqueCustomers = uniqueCustomers;
             this.ordersByStatus = ordersByStatus;
             this.dailyTrends = dailyTrends;
