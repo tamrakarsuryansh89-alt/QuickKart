@@ -42,20 +42,18 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers("/api/v1/health").permitAll()
-
                 .requestMatchers("/api/v1/auth/**").permitAll()
-
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                 // Admin-only APIs
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
                 // Product read APIs are public
-               .requestMatchers(
-                   HttpMethod.GET,
-                   "/api/v1/products",
-                   "/api/v1/products/**"
-               ).permitAll()
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/products",
+                    "/api/v1/products/**"
+                ).permitAll()
 
                 // Product write APIs are Admin-only
                 .requestMatchers(
@@ -94,12 +92,16 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOriginPatterns(
-            List.of("http://localhost:*", "http://127.0.0.1:*")
+            List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://quickkart-customer.netlify.app"
+            )
         );
 
         config.setAllowedMethods(
-    List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-);
+            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+        );
 
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
