@@ -98,7 +98,8 @@ public class SecurityConfig {
                 "https://quickkart-customer.netlify.app",
                 "https://quickkart-admin.netlify.app",
                 "https://quickkart.cv",
-                "https://www.quickkart.cv"
+                "https://www.quickkart.cv",
+                "https://admin.quickkart.cv"
             )
         );
 
