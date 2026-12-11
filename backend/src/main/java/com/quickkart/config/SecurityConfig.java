@@ -91,14 +91,16 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
 
-      config.setAllowedOriginPatterns(
-    List.of(
-        "http://localhost:*",
-        "http://127.0.0.1:*",
-        "https://quickkart-customer.netlify.app",
-        "https://quickkart-admin.netlify.app"
-    )
-);
+        config.setAllowedOriginPatterns(
+            List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://quickkart-customer.netlify.app",
+                "https://quickkart-admin.netlify.app",
+                "https://quickkart.cv",
+                "https://www.quickkart.cv"
+            )
+        );
 
         config.setAllowedMethods(
             List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
