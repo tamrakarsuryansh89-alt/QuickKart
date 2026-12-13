@@ -165,6 +165,48 @@ export function Reviews() {
   );
 }
 
+function DiscoverSection() {
+  return (
+    <section className="section discover-section">
+      <Reveal>
+        <div className="discover-panel">
+          <div className="discover-copy">
+            <span className="discover-eyebrow">GET TO KNOW QUICKKART</span>
+            <h2>Discover QuickKart</h2>
+            <p>
+              Your one-stop destination for stationery and exam essentials.
+              Explore our vision, our idea, and how QuickKart makes student
+              shopping easier.
+            </p>
+          </div>
+
+          <div className="discover-video-wrap">
+            <iframe
+              src="https://drive.google.com/file/d/1AUSpVaJSve5ymzCMIEK6Suj58qizXoJr/preview"
+              title="QuickKart Introduction Video"
+              allow="autoplay; fullscreen"
+              allowFullScreen
+              loading="lazy"
+            />
+          </div>
+
+          <div className="discover-actions">
+            <a
+              className="btn big discover-deck-btn"
+              href="https://docs.google.com/presentation/d/1aXsouDBd-CHGh6fpOYp3zfeazCPOr_QZ/present"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Explore QuickKart Pitch Deck ↗
+            </a>
+            <span>Take a look at what we are building.</span>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
 export default function Home() {
   const { user } = useStore();
   const best = PRODUCTS.slice(0, 5);
@@ -192,12 +234,14 @@ export default function Home() {
               </div>
             </Reveal>
           </section>
+          <DiscoverSection />
           <Reviews />
         </>
       ) : (
         <>
           <Winter />
           <Catalog />
+          <DiscoverSection />
           <Reviews />
         </>
       )}
