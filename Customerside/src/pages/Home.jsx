@@ -182,12 +182,13 @@ function DiscoverSection() {
 
           <div className="discover-video-wrap">
             <iframe
-              src="https://drive.google.com/file/d/1AUSpVaJSve5ymzCMIEK6Suj58qizXoJr/preview"
-              title="QuickKart Introduction Video"
-              allow="autoplay; fullscreen"
-              allowFullScreen
-              loading="lazy"
-            />
+         src="https://www.youtube.com/embed/4nljvdghy9g"
+         title="QuickKart Introduction Video"
+         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+         referrerPolicy="strict-origin-when-cross-origin"
+         allowFullScreen
+         loading="lazy"
+         />
           </div>
 
           <div className="discover-actions">
