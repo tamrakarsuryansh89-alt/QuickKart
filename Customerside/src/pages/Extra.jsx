@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/Store';
-import { PRODUCTS } from '../data/products';
 import { Ico, ProductArt, Stars } from '../components/Art';
 import { HScroll, ProductCard, Reveal, SectionTitle } from '../components/Common';
 import { Page } from './Shop';
@@ -89,25 +88,68 @@ export function ProductSections({ p }) {
 }
 
 export function RecentlyViewed({ id }) {
-  const { user } = useStore();
+  const { user, products } = useStore();
   const [ids, setIds] = useState([]);
+
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setIds([]);
+      return;
+    }
+
     let list = [];
-    try { list = JSON.parse(localStorage.getItem('qk_recent')) || []; } catch {  }
-    const next = [id, ...list.filter((x) => x !== id)].slice(0, 8);
+
+    try {
+      list = JSON.parse(localStorage.getItem('qk_recent')) || [];
+    } catch {
+      list = [];
+    }
+
+    const next = [
+      id,
+      ...list.filter((x) => String(x) !== String(id)),
+    ].slice(0, 8);
+
     localStorage.setItem('qk_recent', JSON.stringify(next));
-    setIds(list.filter((x) => x !== id).slice(0, 8));
+
+    setIds(
+      list
+        .filter((x) => String(x) !== String(id))
+        .slice(0, 8)
+    );
   }, [id, user]);
-  const items = !user ? [] : ids.map((i) => PRODUCTS.find((p) => p.id === i)).filter(Boolean);
+
+  const items = !user
+    ? []
+    : ids
+        .map((i) =>
+          products.find((p) => String(p.id) === String(i))
+        )
+        .filter(Boolean);
+
   if (!items.length) return null;
+
   return (
-    <section className="section"><SectionTitle link="/recently-viewed" linkText="See all">Recently viewed</SectionTitle>
-      <HScroll label="Recently viewed">{items.map((p, i) => <ProductCard key={p.id} p={p} delay={i * 60} />)}</HScroll>
+    <section className="section">
+      <SectionTitle
+        link="/recently-viewed"
+        linkText="See all"
+      >
+        Recently viewed
+      </SectionTitle>
+
+      <HScroll label="Recently viewed">
+        {items.map((p, i) => (
+          <ProductCard
+            key={p.id}
+            p={p}
+            delay={i * 60}
+          />
+        ))}
+      </HScroll>
     </section>
   );
 }
-
 const COLLECTIONS = [
   { t: 'Back to School', d: 'Bags, geometry boxes and notebooks', to: '/products?cat=school', kind: 'bag', c: '#f6c445' },
   { t: 'Art Studio', d: 'Brushes, crayons and sketchbooks', to: '/products?cat=art', kind: 'brush', c: '#ff9b6b' },

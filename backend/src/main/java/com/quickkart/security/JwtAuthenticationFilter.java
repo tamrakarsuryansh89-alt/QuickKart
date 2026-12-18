@@ -1,4 +1,3 @@
-
 package com.quickkart.security;
 
 import com.quickkart.model.User;
@@ -55,6 +54,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String authHeader = request.getHeader("Authorization");
 
+        System.out.println("===== QUICKKART JWT DEBUG =====");
+        System.out.println("Request Path: " + request.getServletPath());
+        System.out.println("Authorization Present: " + (authHeader != null));
+        System.out.println("Bearer Format: "
+                + (authHeader != null && authHeader.startsWith("Bearer ")));
+        System.out.println("================================");
+
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -65,6 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractUsername(token);
 
+            System.out.println("JWT Email Extracted: " + (email != null));
+
             if (email != null &&
                     SecurityContextHolder.getContext().getAuthentication() == null) {
 
@@ -74,7 +82,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 User user = userRepository.findByEmail(email)
                         .orElse(null);
 
-                if (user != null && jwtService.isTokenValid(token, user)) {
+                System.out.println("JWT User Found: " + (user != null));
+
+                boolean valid = user != null
+                        && jwtService.isTokenValid(token, user);
+
+                System.out.println("JWT Token Valid: " + valid);
+
+                if (valid) {
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
@@ -91,15 +106,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
 
+                    System.out.println("JWT Authentication Set: true");
                 }
             }
-
 
         } catch (JwtException | IllegalArgumentException |
                  UsernameNotFoundException exception) {
 
             System.err.println("===== JWT AUTHENTICATION ERROR =====");
-            exception.printStackTrace();
+            System.err.println("Error Type: " + exception.getClass().getSimpleName());
+            System.err.println("Error Message: " + exception.getMessage());
             System.err.println("====================================");
 
             SecurityContextHolder.clearContext();

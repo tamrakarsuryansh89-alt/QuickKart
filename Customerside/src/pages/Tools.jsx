@@ -7,7 +7,7 @@ import { HScroll, ProductCard, Reveal, SectionTitle, rupee } from '../components
 import { QUIZ, STYLES, recommendFromQuiz } from '../data/recommend';
 import { Page } from './Shop';
 
-const byId = (id) => PRODUCTS.find((p) => p.id === id);
+const byId = (id) => PRODUCTS.find((p) => String(p.id) === String(id));
 
 const SLOTS = [
   { key: 'notebook', label: 'Notebook', need: 1, ids: [2, 7, 14] },
@@ -24,7 +24,7 @@ export function BuildKit() {
   const [done, setDone] = useState(false);
   const total = SLOTS.reduce((s, sl) => s + (picks[sl.key] || []).length, 0);
   const need = SLOTS.reduce((s, sl) => s + sl.need, 0);
-  const all = SLOTS.flatMap((sl) => (picks[sl.key] || []).map(byId));
+  const all = SLOTS.flatMap((sl) => (picks[sl.key] || []).map(byId).filter(Boolean));
   const sum = all.reduce((s, p) => s + p.price, 0);
   const pick = (sl, id) => {
     const cur = picks[sl.key] || [];
@@ -45,7 +45,7 @@ export function BuildKit() {
               <section key={sl.key} className="kit-slot">
                 <h3>{sl.label} <small className={cur.length === sl.need ? 'ok' : ''}>{cur.length}/{sl.need} {cur.length === sl.need && Ico.check(12)}</small></h3>
                 <div className="kit-opts">
-                  {sl.ids.map((id) => { const p = byId(id); const n = cur.filter((x) => x === id).length; return (
+                  {sl.ids.map((id) => { const p = byId(id); if (!p) return null; const n = cur.filter((x) => x === id).length; return (
                     <button key={id} className={`kit-opt ${n ? 'on' : ''}`} onClick={() => pick(sl, id)} aria-pressed={!!n}>
                       <ProductArt kind={p.kind} color={p.color} photo={p.photo} /><span>{p.name}</span><b>{rupee(p.price)}</b>{n > 0 && <i>{n}</i>}
                     </button>
@@ -57,16 +57,19 @@ export function BuildKit() {
         </div>
         <aside className="summary">
           <h3>Your kit</h3>
-          {all.length === 0 ? <p className="hint">Choose items to start.</p> : SLOTS.map((sl) => (picks[sl.key] || []).map((id, i) => (
-            <div key={sl.key + i} className="mini"><span>{byId(id).name}</span><button className="link-btn" onClick={() => remove(sl, i)}>Remove</button></div>
-          )))}
+          {all.length === 0 ? <p className="hint">Choose items to start.</p> : SLOTS.map((sl) => (picks[sl.key] || []).map((id, i) => {
+            const product = byId(id);
+            return product ? (
+              <div key={sl.key + i} className="mini"><span>{product.name}</span><button className="link-btn" onClick={() => remove(sl, i)}>Remove</button></div>
+            ) : null;
+          }))}
           <dl><div><dt>Items total</dt><dd>{rupee(sum)}</dd></div><div className="green"><dt>Kit offer (KIT12)</dt><dd>−{rupee(Math.round(sum * 0.12))}</dd></div><div className="total"><dt>Kit price</dt><dd>{rupee(sum - Math.round(sum * 0.12))}</dd></div></dl>
           {done ? (
             <>
               <p className="save">{Ico.check(14)} Kit added. Use code <b>KIT12</b> in your cart.</p>
               <button className="btn big full" onClick={() => nav('/cart')}>Go to cart</button>
             </>
-          ) : <button className="btn big full" disabled={total < need} onClick={add}>{total < need ? `Choose ${need - total} more` : 'Add kit to cart'}</button>}
+          ) : <button className="btn big full" disabled={total < need || all.length !== total} onClick={add}>{total < need ? `Choose ${need - total} more` : 'Add kit to cart'}</button>}
         </aside>
       </div>
     </Page>
@@ -74,24 +77,31 @@ export function BuildKit() {
 }
 
 export function Compare() {
-  const { compare, setCompare } = useStore();
-  const items = compare.map(byId).filter(Boolean);
-  const free = PRODUCTS.filter((p) => !compare.includes(p.id));
+  const { products = [], compare, setCompare } = useStore();
+  const items = compare
+    .map((id) => products.find((p) => String(p.id) === String(id)))
+    .filter(Boolean);
+  const free = products.filter(
+    (p) => !compare.some((id) => String(id) === String(p.id))
+  );
   const rows = [
-    ['Price', (p) => rupee(p.price)], ['MRP', (p) => rupee(p.mrp)], ['Discount', (p) => `${p.discount}%`],
-    ['Rating', (p) => <><Stars value={p.rating} size={13} /> {p.rating}</>], ['Reviews', (p) => p.reviews], ['Category', (p) => p.category],
-    ['Offers', (p) => (p.tags.length ? p.tags.join(', ') : '–')], ['Delivery', () => '2–4 days'],
+    ['Price', (p) => rupee(p.price)], ['MRP', (p) => rupee(p.mrp)], ['Discount', (p) => `${Number(p.discount || 0)}%`],
+    ['Rating', (p) => <><Stars value={Number(p.rating || 0)} size={13} /> {Number(p.rating || 0)}</>], ['Reviews', (p) => Number(p.reviews || 0)], ['Category', (p) => p.categoryLabel || p.category || '–'],
+    ['Offers', (p) => (Array.isArray(p.tags) && p.tags.length ? p.tags.join(', ') : '–')], ['Delivery', () => '2–4 days'],
   ];
   return (
     <Page title="Compare products" sub="Side-by-side look at price, rating and offers (up to 3).">
       {compare.length < 3 && (
         <label className="tf narrow-sel">Add a product
-          <select value="" onChange={(e) => e.target.value && setCompare([...compare, +e.target.value])}><option value="">Choose…</option>{free.map((p) => <option key={p.id} value={p.id}>{p.name} ({rupee(p.price)})</option>)}</select>
+          <select value="" onChange={(e) => {
+            const id = e.target.value;
+            if (id) setCompare([...compare, id]);
+          }}><option value="">Choose…</option>{free.map((p) => <option key={p.id} value={p.id}>{p.name} ({rupee(p.price)})</option>)}</select>
         </label>
       )}
       {items.length === 0 ? <div className="empty"><h3>Nothing to compare yet</h3><p>Pick products above, or tap Compare on any product page.</p></div> : (
         <div className="table-wrap"><table className="cmp">
-          <thead><tr><th />{items.map((p) => <th key={p.id}><div className="cmp-img"><ProductArt kind={p.kind} color={p.color} photo={p.photo} /></div><Link to={`/product/${p.id}`}>{p.name}</Link><button className="link-btn" onClick={() => setCompare(compare.filter((i) => i !== p.id))}>Remove</button></th>)}</tr></thead>
+          <thead><tr><th />{items.map((p) => <th key={p.id}><div className="cmp-img"><ProductArt kind={p.kind} color={p.color} photo={p.photo} /></div><Link to={`/product/${p.id}`}>{p.name}</Link><button className="link-btn" onClick={() => setCompare(compare.filter((id) => String(id) !== String(p.id)))}>Remove</button></th>)}</tr></thead>
           <tbody>{rows.map(([l, fn]) => <tr key={l}><th scope="row">{l}</th>{items.map((p) => <td key={p.id}>{fn(p)}</td>)}</tr>)}</tbody>
         </table></div>
       )}
@@ -100,8 +110,11 @@ export function Compare() {
 }
 
 export function RecentPage() {
+  const { products = [] } = useStore();
   const [ids, setIds] = useState(() => { try { return JSON.parse(localStorage.getItem('qk_recent')) || []; } catch { return []; } });
-  const items = ids.map(byId).filter(Boolean);
+  const items = ids
+    .map((id) => products.find((p) => String(p.id) === String(id)))
+    .filter(Boolean);
   return (
     <Page title="Recently viewed" sub="Pick up where you left off.">
       {items.length ? (<>
@@ -115,6 +128,7 @@ export function RecentPage() {
 const HINTS = ['No wrong answers here.', 'Go with your gut.', 'Almost there.', 'Last one.'];
 
 export function Quiz() {
+  const { products = [] } = useStore();
   const loc = useLocation();
   const welcome = loc.state?.welcome;
   const [step, setStep] = useState(0);
@@ -125,7 +139,7 @@ export function Quiz() {
 
   const choose = (k, v) => { setAns({ ...ans, [k]: v }); setTimeout(() => setStep((s) => s + 1), 260); };
   const style = finished ? STYLES[ans.vibe] : null;
-  const recs = finished ? recommendFromQuiz(ans, 8) : [];
+  const recs = finished ? recommendFromQuiz(ans, 8, products) : [];
 
   return (
     <Page title="Find your stationery style" sub={welcome ? 'Welcome to QuickKart. Four quick questions and we will tailor the store to you. You can skip any time.' : 'Four quick questions. Your answers only shape what we show you.'}>

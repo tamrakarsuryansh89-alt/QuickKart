@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   Link,
@@ -10,7 +9,6 @@ import {
 
 import { useStore } from '../context/Store';
 import { apiRequest } from '../lib/api';
-import { PRODUCTS } from '../data/products';
 import { COUPONS } from '../data/coupons';
 import { STAGES, etaDate, stageOf } from '../data/tracking';
 import { Ico, Icon, ProductArt, Stars } from '../components/Art';
@@ -91,9 +89,11 @@ export function ProductDetail() {
 
   if (!p) return <Navigate to="/404" replace />;
 
-  const recs = recommendFor(p, 10);
-  const left = Number(p.stockQuantity ?? 0);
-  const outOfStock = left <= 0;
+  const recs = recommendFor(p, 10, products);
+  const hasStockLimit =
+    p.stockQuantity !== undefined && p.stockQuantity !== null;
+  const left = hasStockLimit ? Number(p.stockQuantity) : Infinity;
+  const outOfStock = hasStockLimit && left <= 0;
 
   const add = (e) => {
     if (outOfStock) return;
@@ -201,7 +201,7 @@ export function ProductDetail() {
               <button
                 onClick={() => setQty(Math.min(Math.max(1, left), 10, qty + 1))}
                 aria-label="Increase"
-                disabled={outOfStock || qty >= left}
+                disabled={outOfStock || (hasStockLimit && qty >= left)}
               >
                 +
               </button>
@@ -345,7 +345,11 @@ export function Cart() {
                 <button
                   onClick={() => setQty(p.id, qty + 1)}
                   aria-label="Increase"
-                  disabled={qty >= Number(p.stockQuantity ?? 0)}
+                  disabled={
+                    p.stockQuantity !== undefined &&
+                    p.stockQuantity !== null &&
+                    qty >= Number(p.stockQuantity)
+                  }
                 >
                   +
                 </button>
@@ -821,7 +825,7 @@ export function OrderSuccess() {
 }
 
 export function Orders() {
-  const { orders, user } = useStore();
+  const { orders, user, products } = useStore();
 
   if (!user) {
     return <Navigate to="/login" state={{ from: '/orders' }} replace />;
@@ -847,7 +851,7 @@ const st = cancelled
           const orderItems = (o.items || [])
             .map((i) => ({
               ...i,
-              p: PRODUCTS.find((x) => String(x.id) === String(i.id))
+              p: products.find((x) => String(x.id) === String(i.id))
             }))
             .filter((l) => l.p);
 
