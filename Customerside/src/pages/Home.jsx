@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/Store';
-import { CATEGORIES, PRODUCTS, REVIEWS } from '../data/products';
+import { CATEGORIES, REVIEWS } from '../data/products';
 import { Avatar, Ico, Icon, ProductArt, Stars } from '../components/Art';
 import { ProductCard, Reveal, SectionTitle } from '../components/Common';
 import Catalog from '../components/Catalog';
@@ -208,9 +208,18 @@ function DiscoverSection() {
   );
 }
 
+
 export default function Home() {
-  const { user } = useStore();
-  const best = PRODUCTS.slice(0, 5);
+  const { user, products = [], productsLoading } = useStore();
+
+  const best = [...products]
+    .sort(
+      (a, b) =>
+        Number(b.reviews || 0) - Number(a.reviews || 0) ||
+        Number(b.rating || 0) - Number(a.rating || 0)
+    )
+    .slice(0, 5);
+
   return (
     <>
       <Hero />
@@ -219,7 +228,15 @@ export default function Home() {
         <>
           <section className="section">
             <Reveal><SectionTitle>Bestsellers</SectionTitle></Reveal>
-            <div className="best paper">{best.map((p, i) => <ProductCard key={p.id} p={p} delay={i * 100} />)}</div>
+            {productsLoading ? (
+              <div className="best paper">Loading products...</div>
+            ) : (
+              <div className="best paper">
+                {best.map((p, i) => (
+                  <ProductCard key={p.id} p={p} delay={i * 100} />
+                ))}
+              </div>
+            )}
           </section>
           <Winter />
           <section className="collection">

@@ -1,8 +1,6 @@
-
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { readPending, useStore } from '../context/Store';
-import { PRODUCTS } from '../data/products';
 import { apiRequest } from '../lib/api';
 
 const UserIcon = (
@@ -22,7 +20,7 @@ const LockIcon = (
 
 export default function Auth({ mode }) {
   const signup = mode === 'signup';
-  const { login } = useStore();
+  const { login, products } = useStore();
   const nav = useNavigate();
   const loc = useLocation();
 
@@ -37,9 +35,10 @@ export default function Auth({ mode }) {
   const [busy, setBusy] = useState(false);
 
   const pend = readPending();
-  const pendProduct = pend && PRODUCTS.find(
-    (x) => String(x.id) === String(pend.id)
-  );
+
+  const pendProduct = pend
+    ? products.find((x) => String(x.id) === String(pend.id))
+    : null;
 
   const set = (k) => (e) => {
     setForm({ ...form, [k]: e.target.value });

@@ -1,7 +1,5 @@
-
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/Store';
-import { PRODUCTS } from '../data/products';
 import {
   STAGES,
   agentFor,
@@ -65,21 +63,21 @@ function paymentLabel(order) {
   return methodName;
 }
 
-function OrderItems({ items }) {
-  const products = (items || [])
+function OrderItems({ items, products }) {
+  const orderProducts = (items || [])
     .map((item) => ({
       ...item,
-      p: PRODUCTS.find(
+      p: products.find(
         (product) => String(product.id) === String(item.id)
       ),
     }))
     .filter((item) => item.p);
 
-  if (!products.length) return null;
+  if (!orderProducts.length) return null;
 
   return (
     <div className="tb-items">
-      {products.slice(0, 5).map((item, index) => (
+      {orderProducts.slice(0, 5).map((item, index) => (
         <Link
           key={`${item.id}-${index}`}
           to={`/product/${item.id}`}
@@ -114,8 +112,10 @@ export function TruckArt({ size = 80 }) {
       >
         <path d="M2 22h14M6 34h10M0 46h12" />
       </g>
+
       <rect x="20" y="8" width="66" height="44" rx="7" fill="#ff8fd8" />
       <rect x="20" y="8" width="66" height="13" rx="7" fill="#ffb3e6" />
+
       <path
         d="M44 28h6l3 10h14l3-8"
         fill="none"
@@ -124,11 +124,14 @@ export function TruckArt({ size = 80 }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+
       <circle cx="56" cy="43" r="2.6" fill="#fff" />
       <circle cx="65" cy="43" r="2.6" fill="#fff" />
+
       <path d="M86 20h20l16 16v16H86z" fill="#0b9fcf" />
       <path d="M93 26h11l10 10H93z" fill="#cdf6fd" />
       <rect x="20" y="50" width="102" height="6" rx="3" fill="#0883ab" />
+
       {[40, 104].map((cx) => (
         <g key={cx} transform={`translate(${cx} 58)`}>
           <g className="wheel">
@@ -147,7 +150,7 @@ export function TruckArt({ size = 80 }) {
 }
 
 export default function TrackingBoard({ order, onAdvance }) {
-  const { toast } = useStore();
+  const { toast, products } = useStore();
 
   const cancelled = isCancelled(order);
   const stage = stageOf(order);
@@ -208,11 +211,13 @@ export default function TrackingBoard({ order, onAdvance }) {
         <div className="tb-grid">
           <div className="tb-card">
             <h3>Order details</h3>
+
             <dl className="tb-dl">
               <div>
                 <dt>Order status</dt>
                 <dd>Cancelled</dd>
               </div>
+
               <div>
                 <dt>Tracking number</dt>
                 <dd>
@@ -222,10 +227,12 @@ export default function TrackingBoard({ order, onAdvance }) {
                   </button>
                 </dd>
               </div>
+
               <div>
                 <dt>Payment</dt>
                 <dd>{paymentLabel(order)}</dd>
               </div>
+
               <div>
                 <dt>Order total</dt>
                 <dd>{rupee(order.total)}</dd>
@@ -235,11 +242,14 @@ export default function TrackingBoard({ order, onAdvance }) {
 
           <div className="tb-card">
             <h3>Order items</h3>
-            <OrderItems items={items} />
+
+            <OrderItems items={items} products={products} />
+
             <div className="tb-actions">
               <Link to="/shop" className="btn">
                 Continue shopping
               </Link>
+
               <Link to="/contact" className="btn ghost">
                 {Icon.mail} Need help?
               </Link>
@@ -252,6 +262,7 @@ export default function TrackingBoard({ order, onAdvance }) {
 
   const pct = (stage / (STAGES.length - 1)) * 100;
   const currentStage = STAGES[stage];
+
   const deliveredDate = fmtDay(
     order.deliveredAt || order.updatedAt
   );
@@ -294,6 +305,7 @@ export default function TrackingBoard({ order, onAdvance }) {
           <small>
             {done ? 'Delivered on' : 'Delivery estimate'}
           </small>
+
           <b>
             {done
               ? deliveredDate || 'Date unavailable'
@@ -305,6 +317,7 @@ export default function TrackingBoard({ order, onAdvance }) {
       <div className="tb-road">
         <div className="tb-line">
           <i style={{ width: `${pct}%` }} />
+
           {!done && (
             <span
               className="tb-truck"
@@ -378,6 +391,7 @@ export default function TrackingBoard({ order, onAdvance }) {
                   <div>
                     <b>{item.label}</b>
                     <p>{item.desc}</p>
+
                     <small>
                       {fmt(times[index]) ||
                         (index === stage
@@ -435,14 +449,17 @@ export default function TrackingBoard({ order, onAdvance }) {
               href={`tel:${agent.phone.replace(/\s/g, '')}`}
             >
               <span>{Ico.phone(20)}</span>
+
               <div>
                 <b>{agent.name}</b>
-                <small>Your delivery partner · {agent.phone}</small>
+                <small>
+                  Your delivery partner · {agent.phone}
+                </small>
               </div>
             </a>
           )}
 
-          <OrderItems items={items} />
+          <OrderItems items={items} products={products} />
 
           <div className="tb-actions">
             {done ? (

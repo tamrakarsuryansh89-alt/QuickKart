@@ -11,6 +11,14 @@ export const useStore = () => useContext(Ctx);
 const PENDING_KEY = 'qk_pending';
 const PENDING_TTL = 30 * 60 * 1000;
 
+const BACKEND_CATEGORY_MAP = {
+  Bundles: 'bundles',
+  Writing: 'writing',
+  Calculators: 'calculators',
+  Geometry: 'geometry',
+  'Exam Gear': 'exam-gear',
+};
+
 function usePersisted(key, initial) {
   const [v, setV] = useState(() => {
     try {
@@ -66,6 +74,8 @@ function mapBackendProduct(item) {
     (p) => p.name?.trim().toLowerCase() === item.name?.trim().toLowerCase()
   );
 
+  const backendCategory = item.category || 'Other';
+
   return {
     ...(match || {}),
     id: item.id,
@@ -75,7 +85,9 @@ function mapBackendProduct(item) {
     mrp: match?.mrp && match.mrp > Number(item.price)
       ? match.mrp
       : Number(item.price ?? 0),
-    category: item.category || match?.category || 'Other',
+    category: BACKEND_CATEGORY_MAP[backendCategory] || backendCategory.toLowerCase().replace(/\s+/g, '-'),
+    categoryLabel: backendCategory,
+    backendCategory,
     icon: item.icon || match?.icon || 'Package',
     time: item.time || match?.time || '10 mins',
     stockQuantity: Number(item.stockQuantity ?? 0),
@@ -97,7 +109,7 @@ export function StoreProvider({ children }) {
   const [wish, setWish] = usePersisted('qk_wish', []);
   const [orders, setOrders] = usePersisted('qk_orders', []);
   const [compare, setCompare] = usePersisted('qk_compare', []);
-  const [products, setProducts] = useState(PRODUCTS);
+  const [products, setProducts] = useState(() => [...PRODUCTS]);
   const [productsLoading, setProductsLoading] = useState(true);
 
   const [toasts, setToasts] = useState([]);
@@ -111,14 +123,23 @@ export function StoreProvider({ children }) {
   const refreshProducts = useCallback(async () => {
     try {
       setProductsLoading(true);
+
       const response = await apiRequest('/products');
       const backendProducts = getApiItems(response).map(mapBackendProduct);
 
-      PRODUCTS.splice(0, PRODUCTS.length, ...backendProducts);
-      setProducts(backendProducts);
+      const backendNames = new Set(
+  backendProducts.map(p => p.name?.trim().toLowerCase())
+);
+
+const staticOnlyProducts = PRODUCTS.filter(
+  p => !backendNames.has(p.name?.trim().toLowerCase())
+);
+
+setProducts([...backendProducts, ...staticOnlyProducts]);
+     
     } catch (error) {
       console.error('Could not load products:', error);
-      setProducts(PRODUCTS);
+      setProducts([...PRODUCTS]);
     } finally {
       setProductsLoading(false);
     }
@@ -229,7 +250,12 @@ export function StoreProvider({ children }) {
       pending: { type: 'cart', id: product.id, qty },
     })) return;
 
-    if (Number(product.stockQuantity ?? 0) <= 0) {
+    // Enforce stock validation only when inventory is available.
+    if (
+      product.stockQuantity !== undefined &&
+      product.stockQuantity !== null &&
+      Number(product.stockQuantity) <= 0
+    ) {
       toast('This product is currently out of stock', 'warn');
       return;
     }
@@ -242,7 +268,12 @@ export function StoreProvider({ children }) {
   const setQty = (id, qty) => {
     const product = products.find((p) => String(p.id) === String(id));
 
-    if (qty > 0 && product && qty > Number(product.stockQuantity ?? 0)) {
+    if (
+      qty > 0 &&
+      product?.stockQuantity !== undefined &&
+      product?.stockQuantity !== null &&
+      qty > Number(product.stockQuantity)
+    ) {
       toast(`Only ${product.stockQuantity} units available`, 'warn');
       return;
     }
