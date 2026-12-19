@@ -166,7 +166,7 @@ export function Footer() {
         <div className="fcols">
           <div><h4>Shop</h4><L to="/products">All Products</L><L to="/new-arrivals">New arrivals</L><L to="/collections">Collections</L><L to="/bestsellers">Best sellers</L><L to="/kit">Build your kit</L><L to="/products?cat=gifting">Seasonal Gifting</L></div>
           <div><h4>Categories</h4><L to="/products?cat=pens">Pens & Pencils</L><L to="/products?cat=notebooks">Notebooks & Journals</L><L to="/products?cat=art">Art & Craft</L><L to="/products?cat=office">Office Supplies</L><L to="/products?cat=school">School Essentials</L><L to="/products?cat=desk">Desk Accessories</L></div>
-          <div><h4>Help / Customer Service</h4><L to="/contact">Contact Us</L><L to="/faq">FAQs</L><L to="/track">Track Your Order</L><L to="/about">About Us</L><L to="/shipping">Shipping Policy</L><L to="/returns">Returns & Refunds</L><L to="/privacy">Privacy Policy</L><L to="/terms">Terms & Conditions</L></div>
+          <div><h4>Help / Customer Service</h4><L to="/contact">Contact Us</L><L to="/faq">FAQs</L><L to="/track">Track Your Order</L><L to="/about">About Us</L><L to="/blog">Blog</L><L to="/careers">Careers</L><L to="/shipping">Shipping Policy</L><L to="/returns">Returns & Refunds</L><L to="/privacy">Privacy Policy</L><L to="/terms">Terms & Conditions</L></div>
           <form className="news" onSubmit={submit}>
             <h4>Sign up for our newsletter</h4>
             <div className="newsbox">
