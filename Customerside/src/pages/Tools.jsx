@@ -7,7 +7,7 @@ import { HScroll, ProductCard, Reveal, SectionTitle, rupee } from '../components
 import { QUIZ, STYLES, recommendFromQuiz } from '../data/recommend';
 import { Page } from './Shop';
 
-const byId = (id) => PRODUCTS.find((p) => String(p.id) === String(id));
+
 
 const SLOTS = [
   { key: 'notebook', label: 'Notebook', need: 1, ids: [2, 7, 14] },
@@ -18,7 +18,12 @@ const SLOTS = [
 ];
 
 export function BuildKit() {
-  const { addToCart, toast } = useStore();
+  const { addToCart, toast, products = [] } = useStore();
+  const byId = (id) => {
+    const s = PRODUCTS.find((p) => String(p.id) === String(id));
+    if (!s) return null;
+    return products.find((p) => p.name?.trim().toLowerCase() === s.name.trim().toLowerCase()) || null;
+  };
   const nav = useNavigate();
   const [picks, setPicks] = useState({});
   const [done, setDone] = useState(false);
