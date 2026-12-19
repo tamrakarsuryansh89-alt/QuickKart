@@ -23,8 +23,9 @@ function BackToTop() {
 }
 
 function Guard({ children }) {
-  const { user } = useStore();
+  const { user, authReady } = useStore();
   const { pathname, search } = useLocation();
+  if (!authReady) return null;
   if (!user) return <Navigate to="/login" state={{ from: pathname + search, notice: true }} replace />;
   return children;
 }

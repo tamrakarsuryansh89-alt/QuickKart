@@ -11,6 +11,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -20,9 +22,21 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+
+    private static final Set<String> PUBLIC_AUTH_PATHS = Set.of(
+            "/api/v1/auth/register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/logout",
+            "/api/v1/auth/forgot-password",
+            "/api/v1/auth/reset-password"
+    );
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -39,10 +53,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
-
-        return path.equals("/api/v1/auth/register")
-                || path.equals("/api/v1/auth/login");
+        return PUBLIC_AUTH_PATHS.contains(request.getServletPath());
     }
 
     @Override
@@ -54,13 +65,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String authHeader = request.getHeader("Authorization");
 
-        System.out.println("===== QUICKKART JWT DEBUG =====");
-        System.out.println("Request Path: " + request.getServletPath());
-        System.out.println("Authorization Present: " + (authHeader != null));
-        System.out.println("Bearer Format: "
-                + (authHeader != null && authHeader.startsWith("Bearer ")));
-        System.out.println("================================");
-
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -71,8 +75,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractUsername(token);
 
-            System.out.println("JWT Email Extracted: " + (email != null));
-
             if (email != null &&
                     SecurityContextHolder.getContext().getAuthentication() == null) {
 
@@ -82,15 +84,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 User user = userRepository.findByEmail(email)
                         .orElse(null);
 
-                System.out.println("JWT User Found: " + (user != null));
-
                 boolean valid = user != null
-                        && jwtService.isTokenValid(token, user);
-
-                System.out.println("JWT Token Valid: " + valid);
+                        && jwtService.isAccessTokenValid(token, user);
 
                 if (valid) {
-
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
@@ -105,19 +102,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
-
-                    System.out.println("JWT Authentication Set: true");
                 }
             }
 
         } catch (JwtException | IllegalArgumentException |
                  UsernameNotFoundException exception) {
 
-            System.err.println("===== JWT AUTHENTICATION ERROR =====");
-            System.err.println("Error Type: " + exception.getClass().getSimpleName());
-            System.err.println("Error Message: " + exception.getMessage());
-            System.err.println("====================================");
-
+            log.debug("JWT authentication failed: {}", exception.getMessage());
             SecurityContextHolder.clearContext();
         }
 

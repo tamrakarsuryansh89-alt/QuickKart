@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStore } from '../context/Store';
+import { apiRequest } from '../lib/api';
 import { Ico, Icon, ProductArt, Stars } from '../components/Art';
 import { CountUp, HScroll, ProductCard, Reveal, rupee } from '../components/Common';
 import { STYLES, readQuiz, recommendFromQuiz } from '../data/recommend';
@@ -729,19 +730,32 @@ export function OrderDetails() {
 }
 
 export function Forgot() {
-  const [id, setId] = useState('');
+  const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
 
-    if (!/^\S+@\S+\.\S+$/.test(id) && !/^[6-9]\d{9}$/.test(id)) {
-      return setErr('Enter a valid email or 10-digit phone number');
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return setErr('Enter a valid email address');
     }
 
     setErr('');
-    setSent(true);
+    setBusy(true);
+
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      setSent(true);
+    } catch (error) {
+      setErr(error.message || 'Could not send a reset link. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -749,17 +763,20 @@ export function Forgot() {
       {!sent ? (
         <form className="form-card narrow" onSubmit={submit} noValidate>
           <label className="tf">
-            Email or phone number
+            Email address
             <input
-              value={id}
-              onChange={(e) => setId(e.target.value)}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               autoComplete="username"
             />
           </label>
 
           {err && <div className="form-err" role="alert">{err}</div>}
 
-          <button className="btn big">Send reset link</button>
+          <button className="btn big" disabled={busy}>
+            {busy ? 'Sending...' : 'Send reset link'}
+          </button>
           <Link to="/login" className="magenta">Back to sign in</Link>
         </form>
       ) : (
@@ -771,14 +788,8 @@ export function Forgot() {
           </div>
 
           <h3>Check your inbox</h3>
-          <p>If an account exists for <b>{id}</b>, a reset link is on its way.</p>
-
-          <Link
-            to={`/reset-password?id=${encodeURIComponent(id)}`}
-            className="btn big"
-          >
-            Open reset link (demo)
-          </Link>
+          <p>If an account exists for that email, a reset link is on its way.</p>
+          <Link to="/login" className="btn big">Back to sign in</Link>
         </div>
       )}
     </Page>
@@ -787,42 +798,52 @@ export function Forgot() {
 
 export function Reset() {
   const [params] = useSearchParams();
-  const id = params.get('id') || '';
+  const token = params.get('token') || '';
   const nav = useNavigate();
   const { toast } = useStore();
 
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
 
-    if (p1.length < 6) {
-      return setErr('Password must be at least 6 characters');
+    if (!token) {
+      return setErr('This reset link is missing a token. Request a new one.');
+    }
+
+    if (p1.length < 8) {
+      return setErr('Password must be at least 8 characters');
     }
 
     if (p1 !== p2) {
       return setErr('Passwords do not match');
     }
 
-    const accounts = read('qk_accounts', []);
+    setErr('');
+    setBusy(true);
 
-    localStorage.setItem(
-      'qk_accounts',
-      JSON.stringify(
-        accounts.map((a) => (a.id === id ? { ...a, password: p1 } : a))
-      )
-    );
-
-    toast('Password updated. Please sign in');
-    nav('/login');
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, password: p1 }),
+      });
+      localStorage.removeItem('qk_accounts');
+      toast('Password updated. Please sign in');
+      nav('/login');
+    } catch (error) {
+      setErr(error.message || 'This reset link is invalid or has expired.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Page
       title="Reset password"
-      sub={id ? `For ${id}` : 'Choose a new password.'}
+      sub="Choose a new password."
     >
       <form className="form-card narrow" onSubmit={submit} noValidate>
         <label className="tf">
@@ -846,7 +867,9 @@ export function Reset() {
         </label>
 
         {err && <div className="form-err" role="alert">{err}</div>}
-        <button className="btn big">Update password</button>
+        <button className="btn big" disabled={busy}>
+          {busy ? 'Updating...' : 'Update password'}
+        </button>
       </form>
     </Page>
   );

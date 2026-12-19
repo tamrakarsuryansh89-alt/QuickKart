@@ -1,11 +1,13 @@
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const REFRESH_KEY = 'quickkart_admin_refresh';
 
 let authToken = null;
 let unauthorizedHandler = () => {};
+let refreshInFlight = null;
 
 export function setAuthToken(token) {
-  authToken = token;
+  authToken = token || null;
 }
 
 export function setUnauthorizedHandler(handler) {
@@ -42,7 +44,69 @@ async function readErrorMessage(response) {
   }
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+function storeRefreshToken(refreshToken) {
+  if (refreshToken) {
+    localStorage.setItem(REFRESH_KEY, refreshToken);
+  }
+}
+
+export async function refreshSession() {
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+
+    if (!refreshToken) {
+      throw new ApiError('Please sign in again.', 401);
+    }
+
+    const response = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      throw new ApiError('Please sign in again.', response.status);
+    }
+
+    const data = await response.json();
+    setAuthToken(data.token);
+    storeRefreshToken(data.refreshToken);
+    return data;
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+
+  return refreshInFlight;
+}
+
+export async function logoutSession() {
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+
+  if (refreshToken) {
+    try {
+      await fetch(`${API_BASE}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      // Local sign-out still proceeds.
+    }
+  }
+
+  setAuthToken(null);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+async function request(path, { method = 'GET', body, auth = true, retry = true } = {}) {
   const headers = { Accept: 'application/json' };
 
   if (body !== undefined) {
@@ -75,6 +139,16 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     return text ? JSON.parse(text) : null;
   }
 
+  if (auth && response.status === 401 && retry && localStorage.getItem(REFRESH_KEY)) {
+    try {
+      await refreshSession();
+      return request(path, { method, body, auth, retry: false });
+    } catch {
+      unauthorizedHandler(401);
+      throw new ApiError('Your session has expired. Please sign in again.', 401);
+    }
+  }
+
   if (auth && (response.status === 401 || response.status === 403)) {
     unauthorizedHandler(response.status);
 
@@ -100,11 +174,13 @@ export const api = {
 
   login: async (email, password) => {
     try {
-      return await request('/auth/login', {
+      const data = await request('/auth/login', {
         method: 'POST',
         body: { email, password },
         auth: false,
       });
+      storeRefreshToken(data.refreshToken);
+      return data;
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
         throw new ApiError(

@@ -11,6 +11,8 @@ import com.quickkart.repository.OrderRepository;
 import com.quickkart.repository.ProductRepository;
 import com.quickkart.repository.UserRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,8 @@ import java.util.Set;
 
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -364,11 +368,7 @@ public class OrderService {
             } catch (RuntimeException rollbackException) {
 
                 originalException.addSuppressed(rollbackException);
-
-                System.err.println(
-                        "WARNING: Stock rollback failed for product "
-                        + entry.getKey()
-                );
+                log.warn("Stock rollback failed for product {}", entry.getKey());
             }
         }
     }

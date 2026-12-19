@@ -26,7 +26,7 @@ const HIGHLIGHTS = [
 ];
 
 export default function LoginPage() {
-  const { login, isAuthenticated, loading, authError, role } = useAuth();
+  const { login, isAuthenticated, loading, authError, role, authReady } = useAuth();
   const { addToast, markChecklistItem } = useData();
   const navigate = useNavigate();
 
@@ -34,6 +34,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+
+  if (!authReady) {
+    return null;
+  }
 
   if (isAuthenticated) {
     return <Navigate to={role === 'ADMIN' ? '/dashboard' : '/access-denied'} replace />;

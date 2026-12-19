@@ -4,6 +4,7 @@ package com.quickkart.dto;
 public class AuthResponse {
 
     private String token;
+    private String refreshToken;
     private String tokenType;
     private String id;
     private String name;
@@ -15,7 +16,13 @@ public class AuthResponse {
 
     public AuthResponse(String token, String id,
                         String name, String email, String role) {
+        this(token, null, id, name, email, role);
+    }
+
+    public AuthResponse(String token, String refreshToken, String id,
+                        String name, String email, String role) {
         this.token = token;
+        this.refreshToken = refreshToken;
         this.tokenType = "Bearer";
         this.id = id;
         this.name = name;
@@ -29,6 +36,14 @@ public class AuthResponse {
 
     public void setToken(String token) {
         this.token = token;
+    }
+
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 
     public String getTokenType() {

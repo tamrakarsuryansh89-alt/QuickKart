@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 
 export default function OrderDetails() {
   const { id } = useParams();
-  const { token } = useAuth();
+  const { token, authFetch } = useAuth();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,13 +24,10 @@ export default function OrderDetails() {
           throw new Error("Please login to view order details.");
         }
 
-        const response = await fetch(
+        const response = await authFetch(
           `http://localhost:8080/api/v1/orders/${id}`,
           {
             method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
           }
         );
 
@@ -66,13 +63,10 @@ export default function OrderDetails() {
       setCancelling(true);
       setCancelError("");
 
-      const response = await fetch(
+      const response = await authFetch(
         `http://localhost:8080/api/v1/orders/${id}/cancel`,
         {
           method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
         }
       );
 

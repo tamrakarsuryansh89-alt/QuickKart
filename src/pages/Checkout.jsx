@@ -50,7 +50,7 @@ function getErrorMessage(data, fallback) {
 
 export default function Checkout() {
   const { cart, grandTotal, clearCart } = useCart();
-  const { token } = useAuth();
+  const { token, authFetch } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState(emptyForm);
@@ -88,11 +88,10 @@ export default function Checkout() {
   });
 
   const handleCodPayment = async (payload) => {
-    const response = await fetch(`${API_URL}/orders`, {
+    const response = await authFetch(`${API_URL}/orders`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
     });
@@ -123,13 +122,12 @@ export default function Checkout() {
     }
 
     // Create local pending order and Razorpay order.
-    const createResponse = await fetch(
+    const createResponse = await authFetch(
       `${API_URL}/payments/create-order`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       }
@@ -184,13 +182,12 @@ export default function Checkout() {
       handler: async (paymentResponse) => {
         try {
           // Verify payment on our backend.
-          const verifyResponse = await fetch(
+          const verifyResponse = await authFetch(
             `${API_URL}/payments/verify`,
             {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
               },
               body: JSON.stringify({
                 localOrderId,

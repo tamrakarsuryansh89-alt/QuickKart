@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { readPending, useStore } from '../context/Store';
-import { apiRequest } from '../lib/api';
+import { apiRequest, setAccessToken, storeRefreshToken } from '../lib/api';
 
 const UserIcon = (
   <svg viewBox="0 0 24 24" width="30" height="30" fill="#b9cbd6">
@@ -96,16 +96,17 @@ export default function Auth({ mode }) {
         body: JSON.stringify(payload),
       });
 
-      if (!response?.token) {
+      if (!response?.token || !response?.refreshToken) {
         throw new Error('Authentication failed. Please try again.');
       }
 
+      setAccessToken(response.token);
+      storeRefreshToken(response.refreshToken);
+
       login({
-        ...response,
         id: response.id,
         email: response.email,
         name: response.name,
-        token: response.token,
         role: response.role,
       });
 

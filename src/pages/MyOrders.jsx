@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 
 export default function MyOrders() {
-  const { token } = useAuth();
+  const { token, authFetch } = useAuth();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,13 +16,10 @@ export default function MyOrders() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
+        const response = await authFetch(
           "http://localhost:8080/api/v1/orders",
           {
             method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
           }
         );
 

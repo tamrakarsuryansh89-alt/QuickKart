@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
   const { totalItems } = useCart();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, authReady } = useAuth();
 
   return (
     <header className="navbar">
@@ -18,7 +18,7 @@ export default function Navbar() {
       </p>
 
       <nav className="nav-links">
-        {isAuthenticated ? (
+        {authReady && isAuthenticated ? (
           <>
             <span className="welcome-user">
               Hi, {user?.name}
@@ -36,7 +36,7 @@ export default function Navbar() {
               Logout
             </button>
           </>
-        ) : (
+        ) : authReady ? (
           <>
             <Link to="/login" className="orders-link">
               Login
@@ -46,7 +46,7 @@ export default function Navbar() {
               Register
             </Link>
           </>
-        )}
+        ) : null}
 
         <Link to="/cart" className="cart-link">
           Cart ({totalItems})

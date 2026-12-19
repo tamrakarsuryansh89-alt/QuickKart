@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PRODUCTS } from '../data/products';
 import { stageOf } from '../data/tracking';
-import { apiRequest, getApiItems } from '../lib/api';
+import { apiRequest, getAccessToken, getApiItems, logoutSession, refreshSession, setAccessToken } from '../lib/api';
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -103,6 +103,12 @@ function mapBackendProduct(item) {
   };
 }
 
+function profileFromUser(value) {
+  if (!value || typeof value !== 'object') return null;
+  const { token, refreshToken, ...profile } = value;
+  return profile.name ? profile : null;
+}
+
 export function StoreProvider({ children }) {
   const [user, setUser] = usePersisted('qk_user', null);
   const [cart, setCart] = usePersisted('qk_cart', []);
@@ -111,6 +117,7 @@ export function StoreProvider({ children }) {
   const [compare, setCompare] = usePersisted('qk_compare', []);
   const [products, setProducts] = useState(() => [...PRODUCTS]);
   const [productsLoading, setProductsLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
 
   const [toasts, setToasts] = useState([]);
   const [bump, setBump] = useState(0);
@@ -149,6 +156,43 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
     refreshProducts();
   }, [refreshProducts]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const restore = async () => {
+      if (user?.token) {
+        setUser(profileFromUser(user));
+      }
+
+      try {
+        const data = await refreshSession();
+        if (cancelled) return;
+        setAccessToken(data.token);
+        setUser({
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+        });
+      } catch {
+        if (cancelled) return;
+        setAccessToken(null);
+        localStorage.removeItem('qk_refresh');
+        setUser(null);
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    };
+
+    restore();
+
+    return () => {
+      cancelled = true;
+    };
+    // Boot once: restore from refresh token, not on every user change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const dismissToast = useCallback(
     (id) => setToasts((t) => t.filter((x) => x.id !== id)),
     []
@@ -162,8 +206,8 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
 
   // Fetch the logged-in user's real orders from the backend.
   const refreshOrders = useCallback(async () => {
-    if (!user?.token) {
-      setOrders([]);
+    if (!user || !getAccessToken()) {
+      if (!user) setOrders([]);
       return;
     }
 
@@ -202,7 +246,7 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
       console.error('Could not load orders:', error);
       toast('Could not refresh your orders. Please try again.', 'warn');
     }
-  }, [user?.token, setOrders, toast]);
+  }, [user, setOrders, toast]);
 
   // Refresh orders after login and when navigating to another page.
   useEffect(() => {
@@ -330,9 +374,10 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
   };
 
   const login = (u) => {
-    setUser(u);
+    const profile = profileFromUser(u) || u;
+    setUser(profile);
 
-    let msg = `Welcome, ${u.name}!`;
+    let msg = `Welcome, ${profile.name}!`;
     const pend = readPending();
 
     localStorage.removeItem(PENDING_KEY);
@@ -344,22 +389,24 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
     if (product && pend.type === 'cart') {
       setCart((c) => mergeCart(c, product.id, pend.qty || 1));
       setBump((b) => b + 1);
-      msg = `Welcome, ${u.name}! ${product.name} is in your cart`;
+      msg = `Welcome, ${profile.name}! ${product.name} is in your cart`;
     } else if (product && pend.type === 'wish') {
       setWish((w) =>
         w.some((id) => String(id) === String(product.id))
           ? w
           : [...w, product.id]
       );
-      msg = `Welcome, ${u.name}! ${product.name} is saved to your wishlist`;
+      msg = `Welcome, ${profile.name}! ${product.name} is saved to your wishlist`;
     }
 
     toast(msg, 'success');
   };
 
   const logout = () => {
-    setUser(null);
-    toast('Signed out', 'info');
+    logoutSession().finally(() => {
+      setUser(null);
+      toast('Signed out', 'info');
+    });
   };
 
   const placeOrder = (order) => {
@@ -378,6 +425,7 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
   const value = useMemo(
     () => ({
       user,
+      authReady,
       login,
       logout,
       cart,
@@ -410,7 +458,7 @@ setProducts([...backendProducts, ...staticOnlyProducts]);
       refreshOrders,
     }),
     [
-      user, cart, wish, orders, toasts, bump, drawer, compare, prompt,
+      user, authReady, cart, wish, orders, toasts, bump, drawer, compare, prompt,
       products, productsLoading, refreshProducts, refreshOrders, needLogin,
       loc.pathname, loc.search,
     ]

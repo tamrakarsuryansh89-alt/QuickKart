@@ -1,82 +1,112 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { api, logoutSession, refreshSession, setAuthToken, setUnauthorizedHandler } from '../api/client';
 
 const SESSION_KEY = 'quickkart_admin_session';
+const REFRESH_KEY = 'quickkart_admin_refresh';
 
 const AuthContext = createContext(null);
 
-function readTokenExpiry(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return payload.exp ? payload.exp * 1000 : null;
-  } catch {
-    return null;
-  }
-}
-
-function loadSession() {
+function loadUser() {
   try {
     const session = JSON.parse(localStorage.getItem(SESSION_KEY));
-    if (!session?.token || !session?.user) return null;
-    const expiresAt = readTokenExpiry(session.token);
-    if (expiresAt && expiresAt <= Date.now()) return null;
-    return session;
+    if (!session?.user) return null;
+    return session.user;
   } catch {
     return null;
   }
 }
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(() => {
-    const saved = loadSession();
-    setAuthToken(saved?.token || null);
-    return saved;
-  });
+  const [user, setUser] = useState(loadUser);
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState(null);
 
-  const logout = useCallback((reason) => {
+  const persistUser = (nextUser) => {
+    if (nextUser) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user: nextUser }));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+    setUser(nextUser);
+  };
+
+  const clearSession = useCallback((reason) => {
     setAuthToken(null);
-    setSession(null);
+    setToken(null);
+    persistUser(null);
+    localStorage.removeItem(REFRESH_KEY);
     setAuthError(reason || null);
   }, []);
 
-  useEffect(() => {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
-  }, [session]);
+  const logout = useCallback(async (reason) => {
+    await logoutSession();
+    clearSession(reason);
+  }, [clearSession]);
 
   useEffect(() => {
     setUnauthorizedHandler((status) => {
-      if (status === 401) logout('Your session has expired. Please sign in again.');
+      if (status === 401) {
+        logout('Your session has expired. Please sign in again.');
+      }
     });
   }, [logout]);
 
   useEffect(() => {
-    if (!session) return undefined;
-    const expiresAt = readTokenExpiry(session.token);
-    if (!expiresAt) return undefined;
-    const timer = setTimeout(
-      () => logout('Your session has expired. Please sign in again.'),
-      Math.max(0, expiresAt - Date.now())
-    );
-    return () => clearTimeout(timer);
-  }, [session, logout]);
+    let cancelled = false;
+
+    const restore = async () => {
+      const refreshToken = localStorage.getItem(REFRESH_KEY);
+
+      if (!refreshToken) {
+        localStorage.removeItem(SESSION_KEY);
+        persistUser(null);
+        setAuthReady(true);
+        return;
+      }
+
+      try {
+        const data = await refreshSession();
+        if (cancelled) return;
+        const nextUser = {
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+        };
+        setToken(data.token);
+        persistUser(nextUser);
+      } catch {
+        if (cancelled) return;
+        clearSession();
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    };
+
+    restore();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clearSession]);
 
   const login = async (email, password) => {
     setLoading(true);
     setAuthError(null);
     try {
       const response = await api.login(email.trim(), password);
-      const user = {
+      const nextUser = {
         id: response.id,
         name: response.name,
         email: response.email,
         role: response.role,
       };
       setAuthToken(response.token);
-      setSession({ token: response.token, user });
-      return { success: true, user };
+      setToken(response.token);
+      persistUser(nextUser);
+      return { success: true, user: nextUser };
     } catch (error) {
       setAuthError(error.message);
       return { success: false, error: error.message };
@@ -85,17 +115,16 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const user = session?.user || null;
-
   return (
     <AuthContext.Provider
       value={{
-        token: session?.token || null,
+        token,
         user,
         role: user?.role || null,
-        isAuthenticated: Boolean(session),
+        isAuthenticated: Boolean(token),
         isAdmin: user?.role === 'ADMIN',
         loading,
+        authReady,
         authError,
         login,
         logout: () => logout(),
