@@ -1159,7 +1159,7 @@ export function Contact() {
   };
 
   const info = [
-    [Icon.mail, 'Email us', 'help@quickkart.example'],
+    [Icon.mail, 'Email us', 'quickkart172@gmail.com'],
     [Ico.phone(20), 'Call us', '+91 80000 00000'],
     [Ico.clock(20), 'Support hours', 'Mon to Sat, 9 am to 7 pm']
   ];

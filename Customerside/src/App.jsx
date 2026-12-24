@@ -14,6 +14,7 @@ import { Bestsellers, CategoryPage, NewArrivals, SearchPage } from './pages/Brow
 import { Addresses, Dashboard, Forgot, MyReviews, OrderDetails, Profile, Reset } from './pages/Account';
 import { Credits, Returns, Shipping } from './pages/Policies';
 import { BuildKit, Compare, Quiz, RecentPage } from './pages/Tools';
+import { Blog, BlogPost, Careers } from './pages/Company';
 import { About, Cart, Checkout, Contact, Deals, NotFound, OrderSuccess, Orders, ProductDetail, Products, Wishlist } from './pages/Shop';
 
 function BackToTop() {
@@ -78,6 +79,9 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
+          <Route path="/careers" element={<Careers />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

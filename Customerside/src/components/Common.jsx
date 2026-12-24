@@ -400,7 +400,7 @@ export function Footer() {
             <L to="/contact">Contact Us</L>
             <L to="/faq">FAQs</L>
             <L to="/track">Track Your Order</L>
-            <L to="/about">About Us</L>
+            <L to="/about">About Us</L><L to="/blog">Blog</L><L to="/careers">Careers</L><L to="/blog">Blog</L><L to="/careers">Careers</L>
             <L to="/shipping">Shipping Policy</L>
             <L to="/returns">Returns & Refunds</L>
             <L to="/privacy">Privacy Policy</L>
