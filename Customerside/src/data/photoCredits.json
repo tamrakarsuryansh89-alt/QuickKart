@@ -1,0 +1,68 @@
+﻿{
+    "notebooks":  {
+                      "license":  "CC BY-SA 4.0",
+                      "title":  "File:Notebook.jpg",
+                      "source":  "https://commons.wikimedia.org/wiki/File:Notebook.jpg",
+                      "author":  "Jenniferjanette1"
+                  },
+    "markers":  {
+                    "license":  "CC BY 2.5",
+                    "title":  "File:Markeerstift-01 (xndr).jpg",
+                    "source":  "https://commons.wikimedia.org/wiki/File:Markeerstift-01_(xndr).jpg",
+                    "author":  "Svdmolen"
+                },
+    "crayons":  {
+                    "license":  "CC BY-SA 3.0",
+                    "title":  "File:Crayons with colors.JPG",
+                    "source":  "https://commons.wikimedia.org/wiki/File:Crayons_with_colors.JPG",
+                    "author":  "Ks.mini"
+                },
+    "ruler":  {
+                  "license":  "CC BY-SA 4.0",
+                  "title":  "File:Ruler - wooden triangle 01.jpg",
+                  "source":  "https://commons.wikimedia.org/wiki/File:Ruler_-_wooden_triangle_01.jpg",
+                  "author":  "Czeva"
+              },
+    "brush":  {
+                  "license":  "CC BY-SA 3.0",
+                  "title":  "File:Brushes 2.jpg",
+                  "source":  "https://commons.wikimedia.org/wiki/File:Brushes_2.jpg",
+                  "author":  "Hans Bernhard (Schnobby)"
+              },
+    "pen":  {
+                "license":  "CC BY-SA 4.0",
+                "title":  "File:Fountain pen writing (literacy).jpg",
+                "source":  "https://commons.wikimedia.org/wiki/File:Fountain_pen_writing_(literacy).jpg",
+                "author":  "Petar Milošević"
+            },
+    "pencils":  {
+                    "license":  "CC BY-SA 3.0",
+                    "title":  "File:Colouring pencils.jpg",
+                    "source":  "https://commons.wikimedia.org/wiki/File:Colouring_pencils.jpg",
+                    "author":  "MichaelMaggs"
+                },
+    "pencilbox":  {
+                      "license":  "CC BY-SA 4.0",
+                      "title":  "File:School pencil cases.jpg",
+                      "source":  "https://commons.wikimedia.org/wiki/File:School_pencil_cases.jpg",
+                      "author":  "ABX"
+                  },
+    "planner":  {
+                    "license":  "CC BY-SA 3.0",
+                    "title":  "File:Agenda.jpg",
+                    "source":  "https://commons.wikimedia.org/wiki/File:Agenda.jpg",
+                    "author":  "M.Minderhoud"
+                },
+    "stapler":  {
+                    "license":  "CC BY-SA 4.0",
+                    "title":  "File:2017 Zszywacz biurowy.jpg",
+                    "source":  "https://commons.wikimedia.org/wiki/File:2017_Zszywacz_biurowy.jpg",
+                    "author":  "Jacek Halicki"
+                },
+    "eraser":  {
+                   "license":  "CC BY-SA 4.0",
+                   "title":  "File:Suna rubber eraser (MONO).jpg",
+                   "source":  "https://commons.wikimedia.org/wiki/File:Suna_rubber_eraser_(MONO).jpg",
+                   "author":  "Hakatanoshio117117"
+               }
+}
